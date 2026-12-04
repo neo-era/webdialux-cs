@@ -4,12 +4,18 @@ import { calcRoad } from "./engine.mjs";
 import { rowToGeometry, matchIES, modelKeyword, powerFromName, COLS } from "./mapping.mjs";
 import { scoreOptions } from "./scoring.mjs";
 import { calcWithTilt } from "./tiltSweep.mjs";
+import { effectiveRot } from "./iesOrient.mjs";
 
-/** Tính 1 bộ đèn; góc nghiêng null → quét 0/5/10/15/20° (tiltSweep). Trả {r, tilt, tiltAuto, tiltWarn}. */
+/**
+ * Tính 1 bộ đèn. Góc nghiêng null → quét 0/5/10/15/20° (tiltSweep); góc xoay null → tự nhận phía chiếu ra đường của file IES (iesOrient).
+ * Trả {r, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn}.
+ */
 function calcBest(ies, input, { MF, q0, rfn }) {
-  const x = calcWithTilt((tilt) => calcRoad({ ies: ies.ph, ...input, tilt, MF: input.MF ?? MF, ...(q0 ? { q0 } : {}), ...(rfn ? { rfn } : {}) }), input.tilt ?? null);
-  return { r: x.r, tilt: x.tilt, tiltAuto: x.auto, tiltWarn: x.warn };
+  const ro = effectiveRot(input.rot, ies.ph);
+  const x = calcWithTilt((tilt) => calcRoad({ ies: ies.ph, ...input, tilt, rot: ro.rot, MF: input.MF ?? MF, ...(q0 ? { q0 } : {}), ...(rfn ? { rfn } : {}) }), input.tilt ?? null);
+  return { r: x.r, tilt: x.tilt, tiltAuto: x.auto, tiltWarn: x.warn, rot: ro.rot, rotAuto: ro.auto, rotWarn: ro.warn };
 }
+const poseOf = (x) => ({ rot: x.rot ?? 0, rotAuto: !!x.rotAuto, rotWarn: x.rotWarn || null });
 
 /** files: [{name, text}] -> chỉ mục [{name, model, power, manufac, ph}] */
 export function buildIesIndex(files) {
@@ -99,8 +105,8 @@ function emit(base, chosen, { autoSelect, note }) {
     chon: chosen.ies.name, power: chosen.ies.power ?? base.power,
     Ltb: r.road.Lav, Uo: r.road.Uo, Ul: r.road.Ul, TI: r.road.TI, SR: r.road.SR,
     En: r.E.avg, pass: r.pass, checks: r.checks, req: r.req, roadClass: r.roadClass,
-    tilt: chosen.tilt, tiltAuto: !!chosen.tiltAuto, tiltWarn: chosen.tiltWarn || null,
-    input: base.input ? { ...base.input, tilt: chosen.tilt } : undefined,
+    tilt: chosen.tilt, tiltAuto: !!chosen.tiltAuto, tiltWarn: chosen.tiltWarn || null, ...poseOf(chosen),
+    input: base.input ? { ...base.input, tilt: chosen.tilt, rot: chosen.rot ?? 0 } : undefined,
   };
 }
 
@@ -136,10 +142,10 @@ export function runBatchRanked(rows, iesIndex, opts = {}) {
     let req = null;
     for (const c of pool) {
       try {
-        const { r, tilt, tiltAuto, tiltWarn } = calcBest(c, g.input, { MF, q0, rfn });
+        const { r, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn } = calcBest(c, g.input, { MF, q0, rfn });
         req = r.req;
         raw.push({
-          iesName: c.name, model: c.model, manufac: c.manufac, power: c.power, tilt, tiltAuto, tiltWarn,
+          iesName: c.name, model: c.model, manufac: c.manufac, power: c.power, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn,
           Ltb: r.road.Lav, Uo: r.road.Uo, Ul: r.road.Ul, TI: r.road.TI, SR: r.road.SR,
           En: r.E.avg, pass: r.pass,
         });
@@ -155,7 +161,7 @@ export function runBatchRanked(rows, iesIndex, opts = {}) {
       });
     const chosen = options.find((o) => o.chosen) || null;
     const anyPass = options.some((o) => o.pass);
-    const input = chosen ? { ...base.input, tilt: chosen.tilt } : base.input;   // góc của bộ đèn được chọn
+    const input = chosen ? { ...base.input, tilt: chosen.tilt, rot: chosen.rot ?? 0 } : base.input;   // tư thế của bộ đèn được chọn
     return { ...base, input, status: "ok", req, options, chosen, pass: anyPass };
   });
 }
@@ -167,6 +173,7 @@ export function lampRows(row) {
   return lamps.map((l) => ({
     ...row, [COLS.fitting]: l.fitting ?? null, [COLS.model]: l.model ?? null, [COLS.ncc]: l.ncc ?? null,
     [COLS.power]: l.power ?? null, [COLS.tilt]: l.tilt ?? null,   // dòng trống góc → quét, KHÔNG mượn góc dòng khác
+    [COLS.rot]: l.rot ?? null,                                     // góc xoay riêng từng dòng đèn; trống → tự nhận hướng IES
   }));
 }
 
@@ -179,10 +186,10 @@ function rankLamps(row, lamps, base, iesIndex, { MF, rfn, q0 }) {
     const m = matchIES(g.meta, iesIndex);
     if (!m.ies) { raw.push({ ...lab, iesName: null, model: null, pass: false, missing: `thiếu IES: ${m.reason}` }); continue; }
     try {
-      const { r, tilt, tiltAuto, tiltWarn } = calcBest(m.ies, g.input, { MF, q0, rfn });
+      const { r, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn } = calcBest(m.ies, g.input, { MF, q0, rfn });
       req = r.req;
       raw.push({
-        ...lab, tilt, tiltAuto, tiltWarn, iesName: m.ies.name, iesNote: m.reason, model: m.ies.model, manufac: m.ies.manufac, power: m.ies.power ?? g.meta.power, specPower: g.meta.power,
+        ...lab, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn, iesName: m.ies.name, iesNote: m.reason, model: m.ies.model, manufac: m.ies.manufac, power: m.ies.power ?? g.meta.power, specPower: g.meta.power,
         Ltb: r.road.Lav, Uo: r.road.Uo, Ul: r.road.Ul, TI: r.road.TI, SR: r.road.SR, En: r.E.avg, pass: r.pass,
       });
     } catch (e) { raw.push({ ...lab, iesName: m.ies.name, model: m.ies.model, pass: false, missing: `lỗi tính: ${e.message || e}` }); }
@@ -201,7 +208,7 @@ function rankLamps(row, lamps, base, iesIndex, { MF, rfn, q0 }) {
     return (a.power ?? 1e9) - (b.power ?? 1e9);
   });
   const chosen = options.find((o) => o.chosen) || null;
-  const input = chosen && chosen.tilt != null ? { ...base.input, tilt: chosen.tilt } : base.input;   // góc nghiêng của bộ đèn được chọn
+  const input = chosen && chosen.tilt != null ? { ...base.input, tilt: chosen.tilt, rot: chosen.rot ?? 0 } : base.input;   // tư thế của bộ đèn được chọn
   return { ...base, input, status: "ok", req, options, chosen, pass: !!chosen, specified: true };
 }
 
@@ -223,7 +230,7 @@ export function autoFind(rows, iesIndex, opts = {}) {
     if (!sel) return { stt: rd.stt, tuyen: rd.tuyen, status: "không có đèn Đạt" };
     const r = sel.r;
     return {
-      stt: rd.stt, tuyen: rd.tuyen, status: "ok", chon: sel.ies.name, power: sel.ies.power, tilt: sel.tilt, tiltAuto: sel.tiltAuto,
+      stt: rd.stt, tuyen: rd.tuyen, status: "ok", chon: sel.ies.name, power: sel.ies.power, tilt: sel.tilt, tiltAuto: sel.tiltAuto, rot: sel.rot, rotAuto: sel.rotAuto,
       roadClass: g.input.roadClass, autoClass: g.autoClass,
       Ltb: r.road.Lav, Uo: r.road.Uo, Ul: r.road.Ul, TI: r.road.TI, SR: r.road.SR, pass: r.pass,
     };

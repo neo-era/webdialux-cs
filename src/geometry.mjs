@@ -83,17 +83,24 @@ export function angleLumToPoint(lum, P) {
   let vz = (P.z ?? 0) - lum.H;
   // Hướng C0 theo c0dir: nếu c0dir = -1 (đèn phía xa, C0 hướng -Y) thì lật trục Y
   vy *= lum.c0dir;
-  // Góc xoay bộ đèn quanh trục đứng (độ, dương = ngược chiều kim đồng hồ nhìn từ trên, trong hệ của đèn)
+  // (Khu vực tự do) Hướng chiếu: xoay CẢ CỤM cần + đèn quanh trục đứng TRƯỚC khi nghiêng → nghiêng theo hướng chiếu
+  if (lum.aim) {
+    const r = lum.aim * DEG, cr = Math.cos(r), sr = Math.sin(r);
+    const rx = vx * cr + vy * sr, ry = -vx * sr + vy * cr;
+    vx = rx; vy = ry;
+  }
+  // Áp tilt: xoay quanh trục X (dọc đường) 1 góc -tilt để đưa về hệ quang của đèn — nghiêng luôn về phía lòng đường
+  const t = -(lum.tilt || 0) * DEG;
+  const cy = vy * Math.cos(t) - vz * Math.sin(t);
+  const cz = vy * Math.sin(t) + vz * Math.cos(t);
+  vy = cy; vz = cz;
+  // (Đường, Cầu) Góc xoay bộ đèn: xoay dữ liệu trắc quang quanh TRỤC QUANG của đèn, SAU khi nghiêng (v3.8).
+  // rot = góc C trong file IES của phía lòng đường (quy ước nội bộ app: phía đường = C0) → C_file = C_app + rot.
   if (lum.rot) {
     const r = lum.rot * DEG, cr = Math.cos(r), sr = Math.sin(r);
     const rx = vx * cr + vy * sr, ry = -vx * sr + vy * cr;
     vx = rx; vy = ry;
   }
-  // Áp tilt: xoay quanh trục X (dọc đường) 1 góc -tilt để đưa về hệ quang của đèn
-  const t = -(lum.tilt || 0) * DEG;
-  const cy = vy * Math.cos(t) - vz * Math.sin(t);
-  const cz = vy * Math.sin(t) + vz * Math.cos(t);
-  vy = cy; vz = cz;
   const dist = Math.sqrt(vx * vx + vy * vy + vz * vz);
   const cosGamma = -vz / dist;              // vz âm (xuống) -> cosGamma dương
   const gamma = Math.acos(Math.max(-1, Math.min(1, cosGamma))) / DEG;

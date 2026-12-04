@@ -382,6 +382,7 @@ import { buildIesIndex, runBatch, runBatchRanked, runChunked, pickReportIes, lam
 import { convertRawSheets } from "./src/rawImport.mjs";
 import { TH_SHEET, addTongHopResultSheet, groupByRoute } from "./src/tonghop.mjs";
 import { calcWithTilt } from "./src/tiltSweep.mjs";
+import { effectiveRot, orientIES } from "./src/iesOrient.mjs";
 import { COLS, rowToGeometry, matchIES, luminaireLabel } from "./src/mapping.mjs";
 import { calcRoad } from "./src/engine.mjs";
 import { makeIntensity } from "./src/ies.mjs";
@@ -513,7 +514,12 @@ async function collect(dir){
 function finishIes(){
   iesIndex = buildIesIndex(iesFiles);
   const models=[...new Set(iesIndex.map(e=>e.model).filter(Boolean))];
-  setStatus(`IES: ${iesFiles.length} file (${iesIndex.length} hợp lệ) · model: ${models.join(", ")||"?"}. ${rows?"Sẵn sàng chạy.":"Giờ chọn file Excel."}`);
+  // hướng chiếu ra đường của từng file IES (quy ước app: C0) — báo file nào app sẽ tự xoay / không chắc
+  const orient = iesIndex.map(e=>({e, o: orientIES(e.ph)}));
+  const rotd = orient.filter(x=>x.o.status==="ok" && x.o.rot).map(x=>`${cleanIes(x.e.name)} → xoay ${x.o.rot}°`);
+  const gray = orient.filter(x=>x.o.status==="xam").map(x=>cleanIes(x.e.name));
+  const orientMsg = (rotd.length?` · ⚠ tự xoay theo hướng IES (khi ô Góc xoay trống): ${rotd.join("; ")}`:"") + (gray.length?` · ⚠ không xác định chắc hướng: ${gray.join(", ")} — nhập Góc xoay`:"");
+  setStatus(`IES: ${iesFiles.length} file (${iesIndex.length} hợp lệ) · model: ${models.join(", ")||"?"}${orientMsg}. ${rows?"Sẵn sàng chạy.":"Giờ chọn file Excel."}`, !!(rotd.length||gray.length));
   maybeEnableRun();
   AREA.onIes(); BRIDGE.onIes();
 }
@@ -594,7 +600,9 @@ function chunkFor(ranked, nIes){ const per = (ranked ? Math.max(1,nIes) : Math.m
 const cleanIes = (s)=>String(s||"").replace(/_IESNA2002\.IES$/i,"").replace(/\.ies$/i,"");
 const cell=(v,bad)=>`<td class="num${bad?" bad":""}">${v}</td>`;
 // góc nghiêng app tự chọn (ô trống → thử 0/5/10/15/20°): ghi kèm sau tên đèn
-const tiltTag=(x)=>x&&x.tiltAuto&&x.tilt!=null?` <span class="tilt${x.tiltWarn?" warn":""}" title="${x.tiltWarn?"⚠ "+x.tiltWarn:"Ô góc nghiêng để trống — app thử 0/5/10/15/20°, chọn góc nhỏ nhất Đạt"}">· ${x.tilt}° (tự chọn)${x.tiltWarn?" ⚠":""}</span>`:"";
+// góc xoay app tự nhận theo file IES (ô Góc xoay trống) hoặc cảnh báo hướng IES
+const rotTag=(x)=>x&&(x.rotAuto||x.rotWarn)?` <span class="tilt warn" title="⚠ ${x.rotWarn||""}">· xoay ${x.rot??0}°${x.rotAuto?" (tự nhận hướng IES)":""} ⚠</span>`:"";
+const tiltTag=(x)=>rotTag(x)+(x&&x.tiltAuto&&x.tilt!=null?` <span class="tilt${x.tiltWarn?" warn":""}" title="${x.tiltWarn?"⚠ "+x.tiltWarn:"Ô góc nghiêng để trống — app thử 0/5/10/15/20°, chọn góc nhỏ nhất Đạt"}">· ${x.tilt}° (tự chọn)${x.tiltWarn?" ⚠":""}</span>`:"");
 const autoMark=(txt,on,tip)=>on?`${txt}<span class="auto" title="${tip}">•</span>`:(txt||"");
 
 // Gắn khoá cột (data-k) + nhãn (data-l) cho từng ô — điện thoại dùng để hiện mỗi dòng thành một thẻ
@@ -838,10 +846,13 @@ $("btnPdf").onclick = async () => {
         // cấp đường: dùng cấp đã xác định ở bước tính (có thể là cấp tự phân)
         const input={...j.g.input, roadClass: (j.res&&j.res.roadClass)||j.g.input.roadClass, MF: j.g.input.MF ?? MF, q0, detail:true};
         try{
+          // góc xoay: ô trống → tự nhận phía chiếu ra đường của file IES (cùng hàm với lúc chạy)
+          const ro = effectiveRot(input.rot, j.e.ph);
           // ô góc trống mà không có góc của phương án (vd đèn khác đèn đã tính) → quét như lúc chạy
-          const x = calcWithTilt((tilt)=>calcRoad({ies:j.e.ph, ...input, tilt}), input.tilt ?? null);
-          const note = x.auto && !/tự chọn/.test(j.note||"") ? [j.note, `góc nghiêng ${x.tilt}° do app tự chọn${x.warn?" — ⚠ "+x.warn:""}`].filter(Boolean).join(" · ") : j.note;
-          return {...j, note, input:{...input, tilt:x.tilt}, result: x.r};
+          const x = calcWithTilt((tilt)=>calcRoad({ies:j.e.ph, ...input, tilt, rot: ro.rot}), input.tilt ?? null);
+          let note = x.auto && !/tự chọn/.test(j.note||"") ? [j.note, `góc nghiêng ${x.tilt}° do app tự chọn${x.warn?" — ⚠ "+x.warn:""}`].filter(Boolean).join(" · ") : j.note;
+          if (ro.warn) note = [note, "⚠ "+ro.warn].filter(Boolean).join(" · ");
+          return {...j, note, input:{...input, tilt:x.tilt, rot: ro.rot}, result: x.r};
         }catch(_){ return null; }
       },
       makeDoc: ()=>makeDoc({jsPDF,font}),

@@ -38,7 +38,7 @@ export function poleLamps(p) {
 /** Một đèn → bộ đèn cho engine: đặt lệch tâm trụ một đoạn = vươn theo hướng chiếu; C0 của IES = hướng chiếu. */
 export function lampToLum(p, l) {
   const a = (l.aim || 0) * Math.PI / 180, arm = l.arm || 0;
-  return { x: p.x + arm * Math.cos(a), y: p.y + arm * Math.sin(a), H: l.H ?? p.H, tilt: l.tilt || 0, rot: (l.aim || 0) - 90, c0dir: 1 };
+  return { x: p.x + arm * Math.cos(a), y: p.y + arm * Math.sin(a), H: l.H ?? p.H, tilt: l.tilt || 0, aim: (l.aim || 0) - 90, c0dir: 1 };   // hướng chiếu = xoay cả cụm (trước nghiêng)
 }
 export const poleToLums = (p) => poleLamps(p).map((l) => lampToLum(p, l));
 

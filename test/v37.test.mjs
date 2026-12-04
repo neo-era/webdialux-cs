@@ -23,7 +23,7 @@ const HARD = { [COLS.tuyen]: "Khó", [COLS.H]: 8, [COLS.vuon]: 2, [COLS.width]: 
 // hình học dễ: CARINA Đạt ngay ở 0° → ô trống phải ra 0°
 const EASY = { [COLS.tuyen]: "Dễ", [COLS.H]: 8, [COLS.vuon]: 1, [COLS.width]: 7, [COLS.spacing]: 30, [COLS.setback]: 0.5,
   [COLS.arrangement]: "1 bên", [COLS.lanes]: 2, [COLS.roadClass]: "D1", [COLS.model]: "CARINA", [COLS.power]: 60 };
-const engine = (row, t) => { const g = rowToGeometry({ ...row, [COLS.tilt]: t }); return calcRoad({ ies: phC, ...g.input, MF: 0.8 }); };
+const engine = (row, t) => { const g = rowToGeometry({ ...row, [COLS.tilt]: t }); return calcRoad({ ies: phC, ...g.input, rot: g.input.rot ?? 0, MF: 0.8 }); };
 
 const fake = (tilt, pass, road, checks) => ({ tilt, r: { pass, road, req: { Ltb: 1, Uo: 0.4, Ul: 0.6, TI: 15, SR: 0.5 }, checks } });
 const allOk = { Ltb: true, Uo: true, Ul: true, TI: true, SR: true };

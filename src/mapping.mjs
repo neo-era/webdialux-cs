@@ -105,7 +105,8 @@ export function rowToGeometry(row) {
   }
 
   // Tư thế lắp đặt thêm: góc xoay quanh trục đứng, số bộ đèn/trụ, MF riêng của tuyến
-  const rot = num(row[COLS.rot]) ?? 0;
+  // ô trống → null = app tự nhận phía chiếu ra đường của từng file IES (iesOrient.mjs); có số → dùng số đó (v3.8)
+  const rot = num(row[COLS.rot]);
   const ppRaw = num(row[COLS.perPole]);
   const perPole = ppRaw != null && ppRaw >= 1 ? Math.round(ppRaw) : 1;
   let MF = num(row[COLS.mf]);

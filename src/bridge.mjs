@@ -7,6 +7,7 @@
 // Toạ độ: x dọc cầu (0 = mố đầu, L = mố cuối, theo phương ngang), y ngang (0 = mép lòng đường phía gần, W = mép xa),
 // z cao độ (0 = cao độ mặt cầu tại hai mố).
 
+import { effectiveRot } from "./iesOrient.mjs";
 import { makeIntensity } from "./ies.mjs";
 import { QCVN } from "./engine.mjs";
 import { buildGrid, angleLumToPoint, arrangementKind } from "./geometry.mjs";
@@ -27,7 +28,7 @@ export const WALK_REQS = ["TCVN13608-B4-cao", "TCVN13608-B4-tb", "TCVN13608-B4-t
 export const BRIDGE_DEFAULTS = {
   name: "Cầu mới", roadClass: "C1", length: 240, width: 10.5, lanes: 3, medianW: 0, walk: 2.5, guard: 0.3, parapetH: 1.1,
   site: "lancan", setback: null, arrangement: "so le", spacing: 30, poleStart: null, grade: 4, Rv: 1500, approachLit: true,
-  H: 10, arm: 1.5, tilt: 5, rot: 0, perPole: 1, iesName: "", MF: null, walkReq: "TCVN13608-B4-tb", q0: null,
+  H: 10, arm: 1.5, tilt: 5, rot: null, perPole: 1, iesName: "", MF: null, walkReq: "TCVN13608-B4-tb", q0: null,
 };
 
 // ------------------------------------------------------------------ trắc dọc
@@ -238,7 +239,9 @@ export function calcBridge(input) {
   const { ies, detail = false } = input;
   const v = validateBridge(input, { hasIes: !!ies });
   if (v.errors.length) throw new Error(v.errors.join("; "));
-  const G = bridgeGeometry(input);
+  // góc xoay: ô trống → tự nhận phía chiếu ra đường của file IES (v3.8); có số → dùng số đó (kèm cảnh báo nếu IES lệch hướng)
+  const ro = effectiveRot(input.rot == null || input.rot === "" || !Number.isFinite(+input.rot) ? null : +input.rot, ies);
+  const G = bridgeGeometry({ ...input, rot: ro.rot });
   const prof = makeProfile({ length: G.L, grade: n0(input.grade, 0), Rv: n0(input.Rv, 0) });
   const MF = n0(input.MF, 0.8), q0 = input.q0 || null;
   const rfn = input.rfn || (q0 && q0 !== R3.q0 ? scaleRTable(R3, q0) : R3);
@@ -332,8 +335,8 @@ export function calcBridge(input) {
     plan = { nx, ny, dx: dxp, ys, y0: -wv, y1: W + wv, E };
   }
 
-  return { geometry: G, profile: { crest: prof.crest, curveLen: prof.curveLen, grade: prof.grade, flat: prof.flat },
-    fields, road, checks, req, roadClass, walk, pass, warnings: v.warnings, plan, MF, q0: q0 || R3.q0, srWidth: walkW ? srW : null, grid: g0 };
+  return { rot: ro.rot, rotAuto: ro.auto, rotWarn: ro.warn, geometry: G, profile: { crest: prof.crest, curveLen: prof.curveLen, grade: prof.grade, flat: prof.flat },
+    fields, road, checks, req, roadClass, walk, pass, warnings: ro.warn ? [...v.warnings, ro.warn] : v.warnings, plan, MF, q0: q0 || R3.q0, srWidth: walkW ? srW : null, grid: g0 };
 }
 
 /** Tự chọn bộ đèn: thử mọi IES (loại C) theo công suất tăng dần, trả bộ nhỏ nhất Đạt (hoặc bộ có Ltb cao nhất nếu không bộ nào Đạt). */
@@ -373,7 +376,7 @@ export const BRIDGE_COLS = [
   ["Độ cao đèn (m)", "H", "Từ mặt cầu tại chân trụ tới đèn. Bắt buộc.", 9],
   ["Độ vươn cần đèn (m)", "arm", "", 9],
   ["Góc nghiêng (độ)", "tilt", "", 8],
-  ["Góc xoay (độ)", "rot", "Quanh trục đứng, 0 = chiếu vuông góc vào đường.", 8],
+  ["Góc xoay (độ)", "rot", "Xoay đầu đèn quanh trục quang. Để trống = app tự nhận phía chiếu ra đường của file IES.", 8],
   ["Số đèn/trụ", "perPole", "", 7],
   ["Bộ đèn (file IES)", "iesName", "Tên file IES; trống = app tự chọn bộ công suất nhỏ nhất vẫn Đạt.", 26],
   ["Hệ số bảo trì MF", "MF", "Trống = MF chung trên app.", 9],
@@ -389,7 +392,7 @@ const num = (v) => { if (v == null || v === "") return null; const n = parseFloa
 
 const ROW_BLANK = { name: "", roadClass: "", length: null, width: null, lanes: null, medianW: 0, walk: 0, guard: 0.3, parapetH: 1.1,
   site: "lancan", setback: null, arrangement: "1 bên", spacing: null, poleStart: null, grade: 0, Rv: null, approachLit: true,
-  H: null, arm: 0, tilt: 0, rot: 0, perPole: 1, iesName: "", MF: null, walkReq: "TCVN13608-B4-tb" };
+  H: null, arm: 0, tilt: 0, rot: null, perPole: 1, iesName: "", MF: null, walkReq: "TCVN13608-B4-tb" };
 /** Dòng sheet DU LIEU CAU (sheet_to_json) → cầu. */
 export function parseBridgeRows(rows) {
   const out = [];

@@ -139,6 +139,11 @@ function mapHorizontalAngle(hAngles, C) {
   const hmax = hAngles[hAngles.length - 1];
   let c = ((C % 360) + 360) % 360;
   if (hmax <= 0.5) return 0; // đối xứng tròn: chỉ 1 mặt
+  if (Math.abs(hAngles[0] - 90) < 1e-6 && Math.abs(hmax - 270) < 1e-6) {
+    // đối xứng qua mặt phẳng 90–270 (LM-63): gương C ↔ 180 − C, đưa về 90..270
+    if (c < 90 || c > 270) c = ((180 - c) % 360 + 360) % 360;
+    return c;
+  }
   if (Math.abs(hmax - 90) < 1e-6) {
     // đối xứng 4 phần (0..90): gập về 0..90
     if (c > 180) c = 360 - c;      // 0..180

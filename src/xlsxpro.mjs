@@ -26,7 +26,7 @@ export function toRankedShape(results, rows = [], iesIndex = []) {
     const o = {
       iesName: r.iesName || r.chon, model: r.model || e.model || null, manufac: e.manufac || null,
       power: r.power ?? e.power ?? null, Ltb: r.Ltb, Uo: r.Uo, Ul: r.Ul, TI: r.TI, SR: r.SR, En: r.En,
-      pass: !!r.pass, tilt: r.tilt ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, d_Ltb: null, d_Uo: null, d_Ul: null, d_TI: null, d_SR: null, tong1: null, tong2: null,
+      pass: !!r.pass, tilt: r.tilt ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, rot: r.rot ?? 0, rotAuto: !!r.rotAuto, rotWarn: r.rotWarn || null, d_Ltb: null, d_Uo: null, d_Ul: null, d_TI: null, d_SR: null, tong1: null, tong2: null,
       rank: r.pass ? 1 : null, chosen: !!r.pass,
     };
     return { ...base, options: [o], chosen: r.pass ? o : null };
@@ -171,6 +171,7 @@ export async function buildResultWorkbook(ExcelJS, { results, rows = [], q0 = 0.
       const row = ws.addRow([...lead, o.manufac || "", o.lampModel || o.model || cleanIes(o.iesName), o.power ?? null, cleanIes(o.iesName) || o.model || "", // cột V = tên bộ đèn (sheet 3 & 2 tra theo cột này)
         raw(o.Ltb), raw(o.Uo), raw(o.Ul), raw(o.TI), raw(o.SR), raw(o.En), kq, ...score]);
       styleBody(row, zebra); mark(row.getCell(29), o.pass);
+      if (o.rotAuto || o.rotWarn) { const c = row.getCell(22); c.note = `⚠ ${o.rotWarn || ""} (góc xoay dùng: ${o.rot ?? 0}°)`; c.font = { bold: true, size: 10, color: { argb: "FFC65911" } }; }
       if (o.tiltAuto) { const c = row.getCell(12); c.font = { italic: true, size: 10, color: { argb: "FF1F6FB2" } }; c.note = `App tự chọn (thử 0/5/10/15/20°)${o.tiltWarn ? " — ⚠ " + o.tiltWarn : ""}`; }
       if (o.chosen) { row.eachCell({ includeEmpty: true }, (c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.chosen } }; }); row.getCell(20).font = { bold: true, size: 10 }; row.getCell(38).font = { bold: true, size: 11, color: { argb: C.okTxt } }; row.getCell(38).alignment = { horizontal: "center" }; mark(row.getCell(29), true); }
       if (k === 0) row.eachCell({ includeEmpty: true }, (c) => { c.border = { ...c.border, top: { style: "medium", color: { argb: C.head } } }; });

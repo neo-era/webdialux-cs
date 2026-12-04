@@ -206,7 +206,8 @@ export function addTongHopResultSheet(wb, { results, rows = [] }) {
         cells[COL.chModel] = label(ch); cells[COL.chNcc] = ch.ncc || ch.manufac || null;
       }
       const note = x.specPower != null && x.power != null && x.specPower !== x.power ? `Dòng ghi ${x.specPower} W — thư mục IES không có, tính bằng ${luminaireLabel(x.iesName)} (${x.power} W).` : null;
-      lines.push({ cells, first: k === 0, pass: !!x.pass, chosen: ch === x, note, fb: k === 0 ? r.fallback : null, tiltNote: x.tiltAuto ? `App tự chọn góc ${x.tilt}° (thử 0/5/10/15/20°)${x.tiltWarn ? " — ⚠ " + x.tiltWarn : ""}` : null });
+      if (!x.missing && x.rot != null && (x.rot !== 0 || x.rotWarn)) cells[thCol(COLS.rot)] = x.rot;
+      lines.push({ cells, first: k === 0, pass: !!x.pass, chosen: ch === x, note, fb: k === 0 ? r.fallback : null, rotNote: x.rotWarn ? `⚠ ${x.rotWarn}` : null, tiltNote: x.tiltAuto ? `App tự chọn góc ${x.tilt}° (thử 0/5/10/15/20°)${x.tiltWarn ? " — ⚠ " + x.tiltWarn : ""}` : null });
     });
   });
   const last = TH_FIRST + Math.max(lines.length, 1) - 1;
@@ -217,6 +218,7 @@ export function addTongHopResultSheet(wb, { results, rows = [] }) {
     if (typeof kq.value === "boolean") { kq.fill = fill(kq.value ? C.okBg : C.badBg); kq.font = { bold: true, color: { argb: kq.value ? C.ok : C.bad } }; kq.alignment = { horizontal: "center", vertical: "middle" }; }
     else if (ln.bad) kq.font = { italic: true, color: { argb: C.bad } };
     if (ln.chosen) for (let k = 26; k <= 50; k++) row.getCell(k).fill = fill(C.chosen);
+    if (ln.rotNote) { const c = row.getCell(thCol(COLS.rot)); c.note = ln.rotNote; c.font = { bold: true, size: 11, color: { argb: "FFC65911" } }; }
     if (ln.tiltNote) { const c = row.getCell(LAMP.tilt); c.note = ln.tiltNote; c.font = { italic: true, size: 11, color: { argb: "FF1F6FB2" } }; }
     if (ln.fb) { const c = row.getCell(LAMP.model); c.note = ln.fb; }
     if (ln.note) { const c = row.getCell(LAMP.power); c.note = ln.note; c.font = { bold: true, color: { argb: "FFC65911" } }; }
@@ -239,7 +241,7 @@ export function groupByRoute(results, flatRows, routes) {
     const fr = flatRows[i] || {}, k = fr.__route ?? i;
     if (out[k] == null) out[k] = { ...r, options: [], chosen: null, raw: [] };
     const g = out[k];
-    const lab = { fitting: fr[COLS.fitting] ?? null, lampModel: fr[COLS.model] ?? null, ncc: fr[COLS.ncc] ?? null, tilt: r.tilt ?? fr[COLS.tilt] ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null };
+    const lab = { fitting: fr[COLS.fitting] ?? null, lampModel: fr[COLS.model] ?? null, ncc: fr[COLS.ncc] ?? null, tilt: r.tilt ?? fr[COLS.tilt] ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, rot: r.rot ?? null, rotAuto: !!r.rotAuto, rotWarn: r.rotWarn || null };
     if (r.status === "ok") {
       g.status = "ok"; g.req = r.req || g.req; g.roadClass = r.roadClass ?? g.roadClass;
       g.raw.push({ ...lab, iesName: r.iesName, model: r.model, power: r.power, Ltb: r.Ltb, Uo: r.Uo, Ul: r.Ul, TI: r.TI, SR: r.SR, En: r.En, pass: !!r.pass });
