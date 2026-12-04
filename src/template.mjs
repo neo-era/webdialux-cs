@@ -38,7 +38,7 @@ const GROUPS = [
     ["Đường kính đầu cần", "Thông tin.", 10],
   ] },
   { key: "pose", label: "TƯ THẾ LẮP ĐẶT — TUỲ CHỌN", argb: "FF5B3F99", cols: [
-    [COLS.rot, "Xoay bộ đèn quanh trục đứng (độ), tính theo hướng chiếu của từng đèn — đèn hai bên xoay đối xứng nhau qua tim đường. 0 = chiếu vuông góc vào đường (mặc định).", 9],
+    [COLS.rot, "Xoay đầu đèn quanh trục quang (độ) = góc C trong file IES của phía lòng đường. Để TRỐNG = app tự nhận hướng chiếu ra đường của file IES (có cảnh báo khi tự xoay). Đèn vẫn nghiêng về phía lòng đường.", 9],
     [COLS.perPole, "Số bộ đèn trên mỗi vị trí (mặc định 1; bố trí 'giữa' tự tính 2 đèn/trụ — ô này là số đèn mỗi phía).", 9],
     [COLS.mf, "Hệ số bảo trì riêng của tuyến (0–1). Trống = dùng ô MF chung trên app.", 9],
   ] },

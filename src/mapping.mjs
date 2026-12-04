@@ -105,7 +105,12 @@ export function rowToGeometry(row) {
   }
 
   // Tư thế lắp đặt thêm: góc xoay quanh trục đứng, số bộ đèn/trụ, MF riêng của tuyến
-  const rot = num(row[COLS.rot]) ?? 0;
+  // ô trống → null = app tự nhận phía chiếu ra đường của từng file IES (iesOrient.mjs); có số → dùng số đó (v3.8)
+  let rot = num(row[COLS.rot]);
+  { const raw = row[COLS.rot];
+    if (raw != null && String(raw).trim() !== "" && (rot == null || (typeof raw === "string" && !/^\s*-?\d+(?:[.,]\d+)?\s*(?:°|độ|do|deg)?\s*$/i.test(raw)) || !isFinite(rot)))
+      w.push(`ô Góc xoay "${String(raw).trim()}" không hợp lệ — ${rot != null && isFinite(rot) ? `đọc thành ${rot}°` : "coi như trống (app tự nhận hướng IES)"}`); }
+  if (rot != null && !isFinite(rot)) rot = null;
   const ppRaw = num(row[COLS.perPole]);
   const perPole = ppRaw != null && ppRaw >= 1 ? Math.round(ppRaw) : 1;
   let MF = num(row[COLS.mf]);

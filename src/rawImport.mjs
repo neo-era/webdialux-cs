@@ -30,7 +30,7 @@ const ALIAS = {
 // cột bộ đèn: không chép (tuyến để trống bộ đèn → app tự chọn từ thư mục IES)
 const LAMP_COLS = new Set([COLS.fitting, COLS.model, COLS.ncc, COLS.power, "CCT (K)", "CRI"]);
 // cột góc nghiêng thuộc từng dòng đèn
-const PER_LAMP = new Set([COLS.tilt]);
+const PER_LAMP = new Set([COLS.tilt, COLS.rot]);   // giá trị riêng từng dòng đèn
 // thông số bắt buộc để app tính được (thiếu → cảnh báo + tô vàng ô trong file xuất)
 const REQUIRED = [COLS.H, COLS.width, COLS.spacing];
 
@@ -176,7 +176,8 @@ export function convertRawSheets(sheets, { keepLamps = false } = {}) {
       const col = (t) => idx[t];
       const lamps = rt.rows.map((x) => ({
         fitting: clean(x.row[col(COLS.fitting)]), model: clean(x.row[col(COLS.model)]), ncc: clean(x.row[col(COLS.ncc)]),
-        power: clean(x.row[col(COLS.power)]), tilt: clean(x.row[col(COLS.tilt)]), excelRow: x.excelRow,
+        power: clean(x.row[col(COLS.power)]), tilt: clean(x.row[col(COLS.tilt)]),
+        rot: col(COLS.rot) != null ? clean(x.row[col(COLS.rot)]) : null, excelRow: x.excelRow,
       })).map((l) => { for (const k of Object.keys(l)) if (k !== "excelRow" && blank(l[k])) l[k] = null; return l; })
         .filter((l) => l.model != null || l.fitting != null);
       Object.defineProperty(o, "__lamps", { value: lamps, enumerable: false });

@@ -75,10 +75,14 @@ test("Ul: mỗi observer chỉ xét tim làn của mình; mặt đường = obse
 
 // ---------- Tư thế đèn: xoay, số đèn/trụ, bố trí giữa ----------
 test("Góc xoay bộ đèn: 0 = như cũ; quay 180° (chiếu ra ngoài) làm Eav lòng đường giảm mạnh", () => {
+  // v3.8: góc xoay quay dữ liệu trắc quang quanh trục quang SAU khi nghiêng — đèn vẫn nghiêng về phía lòng đường,
+  // nên ở góc nghiêng 10° mức giảm nhỏ hơn trước (18,16 → 15,45 lx); ở góc nghiêng 0 vẫn giảm mạnh
   const base = { ies: MAG, H: 8, overhang: 1, spacing: 30, width: 7, lanes: 2, tilt: 10, arrangement: "1 bên", roadClass: "D1" };
   const r0 = calcRoad(base), rr0 = calcRoad({ ...base, rot: 0 }), r180 = calcRoad({ ...base, rot: 180 });
   assert.equal(rr0.E.avg, r0.E.avg);
-  assert.ok(r180.E.avg < 0.6 * r0.E.avg, `${r180.E.avg} vs ${r0.E.avg}`);
+  assert.ok(r180.E.avg < 0.9 * r0.E.avg, `${r180.E.avg} vs ${r0.E.avg}`);
+  const f0 = { ...base, tilt: 0 };
+  assert.ok(calcRoad({ ...f0, rot: 180 }).E.avg < 0.65 * calcRoad(f0).E.avg);
   const r10 = calcRoad({ ...base, rot: 10 });
   assert.notEqual(r10.E.avg, r0.E.avg);
 });
@@ -118,7 +122,7 @@ test("mapping: Góc xoay, Số bộ đèn/trụ, MF theo tuyến; 'giữa' → o
   assert.equal(g2.input.overhang, 1.5, "không ghi bề rộng dải → giả định 2 m");
   assert.ok(g2.warnings.some((w) => /dải phân cách/.test(w)));
   const g3 = rowToGeometry({ [COLS.H]: 10, [COLS.width]: 7, [COLS.spacing]: 30 });
-  assert.equal(g3.input.rot, 0); assert.equal(g3.input.perPole, 1); assert.equal(g3.input.MF, null);
+  assert.equal(g3.input.rot, null, "v3.8: ô trống → app tự nhận hướng IES"); assert.equal(g3.input.perPole, 1); assert.equal(g3.input.MF, null);
   assert.ok(rowToGeometry({ [COLS.H]: 10, [COLS.width]: 7, [COLS.spacing]: 30, [COLS.mf]: 1.5 }).warnings.some((w) => /MF/.test(w)), "MF ngoài (0,1] → cảnh báo, bỏ qua");
 });
 
