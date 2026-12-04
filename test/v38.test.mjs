@@ -146,3 +146,30 @@ test("index.html: PDF dùng cùng hàm effectiveRot; bảng hiển thị góc xo
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   assert.match(sw, /iesOrient\.mjs/);
 });
+
+test("QA vòng 2: file tổng hợp — ô Góc xoay ghi theo TỪNG dòng đèn; PDF lấy góc xoay của đèn được chọn", async () => {
+  const { addTongHopResultSheet, TH_SHEET, TH_FIRST, thCol } = await import("../src/tonghop.mjs");
+  const ExcelJS = (await import("exceljs")).default;
+  const idx = buildIesIndex(["STL-STR-80W.ies", "MAGNOLIA-60W.ies"].map((n) => ({ name: n, text: txt(n) })));
+  const R = { [COLS.stt]: 1, [COLS.tuyen]: "x", [COLS.H]: 9, [COLS.vuon]: 1.5, [COLS.width]: 7, [COLS.spacing]: 25, [COLS.setback]: 0.5, [COLS.arrangement]: "1 bên", [COLS.lanes]: 2, [COLS.roadClass]: "C3", [COLS.rot]: 90 };
+  Object.defineProperty(R, "__lamps", { value: [{ model: "MAGNOLIA", power: 60, tilt: 0, rot: null }, { fitting: "STL-STR-80W", model: null, power: 80, tilt: 0, rot: 90 }], enumerable: false });
+  const res = runBatchRanked([R], idx);
+  const mag = res[0].options.find((o) => /MAGNOLIA/.test(o.iesName || ""));
+  assert.equal(mag.rot, 0, "dòng MAGNOLIA để trống → tự nhận 0, không lấy 90 của tuyến");
+  const wb = new ExcelJS.Workbook(); addTongHopResultSheet(wb, { results: res, rows: [R] });
+  const ws = wb.getWorksheet(TH_SHEET);
+  const rowOf = (re) => [0, 1].map((k) => ws.getRow(TH_FIRST + k)).find((r) => re.test(String(r.getCell(27).value)));
+  assert.equal(rowOf(/MAGNOLIA/).getCell(thCol(COLS.rot)).value, null);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /\[COLS\.rot\]:used\.rot/);
+});
+
+test("QA vòng 2: ô Góc xoay chữ hỏng → cảnh báo; nhập tay khác hướng tự nhận → cảnh báo", () => {
+  const g = rowToGeometry({ [COLS.H]: 9, [COLS.width]: 8, [COLS.spacing]: 29, [COLS.rot]: "abc" });
+  assert.equal(g.input.rot, null); assert.ok(g.warnings.some((w) => /Góc xoay "abc" không hợp lệ/.test(w)));
+  const g2 = rowToGeometry({ [COLS.H]: 9, [COLS.width]: 8, [COLS.spacing]: 29, [COLS.rot]: "1e400" });
+  assert.equal(g2.input.rot, null);
+  assert.ok(rowToGeometry({ [COLS.H]: 9, [COLS.width]: 8, [COLS.spacing]: 29, [COLS.rot]: "90abc" }).warnings.some((w) => /không hợp lệ/.test(w)));
+  assert.match(effectiveRot(90, STL).warn, /khác hướng/);
+  assert.equal(effectiveRot(270, STL).warn, null);
+});

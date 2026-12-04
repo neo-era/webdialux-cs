@@ -52,7 +52,7 @@ export function effectiveRot(inputRot, ph) {
   const o = orientIES(ph);
   if (inputRot != null && isFinite(inputRot)) {
     const r = norm(inputRot);
-    const warn = o.status === "ok" && o.rot !== r && r === 0 ? `file IES có phía chiếu ra đường ở C${o.rot} nhưng ô Góc xoay = 0 — đèn có thể đang quay sai hướng` : null;
+    const warn = o.status === "ok" && o.rot !== r ? (r === 0 ? `file IES có phía chiếu ra đường ở C${o.rot} nhưng ô Góc xoay = 0 — đèn có thể đang quay sai hướng` : `ô Góc xoay = ${r}° khác hướng chiếu ra đường tự nhận của file IES (C${o.rot}) — kiểm tra lại`) : null;
     return { rot: r, auto: false, warn };
   }
   if (o.status === "ok") return { rot: o.rot, auto: o.rot !== 0, warn: o.rot !== 0 ? `app tự xoay ${o.rot}° — file IES có phía chiếu ra đường ở C${o.rot} (khác quy ước C0); kiểm tra lại hướng đèn` : null };

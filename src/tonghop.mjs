@@ -136,7 +136,7 @@ export async function buildTongHopWorkbook(ExcelJS, { rows = null, version = VER
     const lamps = (o.__lamps && o.__lamps.length) ? o.__lamps : [null];
     lamps.forEach((l, k) => {
       const cells = routeCells(o, k === 0);
-      if (l) { cells[LAMP.fit] = l.fitting ?? null; cells[LAMP.model] = l.model ?? null; cells[LAMP.ncc] = l.ncc ?? null; cells[LAMP.power] = l.power ?? null; if (l.tilt != null) cells[LAMP.tilt] = l.tilt; }
+      if (l) { cells[LAMP.fit] = l.fitting ?? null; cells[LAMP.model] = l.model ?? null; cells[LAMP.ncc] = l.ncc ?? null; cells[LAMP.power] = l.power ?? null; if (l.tilt != null) cells[LAMP.tilt] = l.tilt; cells[thCol(COLS.rot)] = l.rot ?? null; }
       else for (const key of [COLS.fitting, COLS.model, COLS.ncc, COLS.power]) if (o[key] != null) cells[thCol(key)] = o[key];
       lines.push({ cells, first: k === 0, miss: k === 0 ? o.__missing : null });
     });
@@ -206,7 +206,8 @@ export function addTongHopResultSheet(wb, { results, rows = [] }) {
         cells[COL.chModel] = label(ch); cells[COL.chNcc] = ch.ncc || ch.manufac || null;
       }
       const note = x.specPower != null && x.power != null && x.specPower !== x.power ? `Dòng ghi ${x.specPower} W — thư mục IES không có, tính bằng ${luminaireLabel(x.iesName)} (${x.power} W).` : null;
-      if (!x.missing && x.rot != null && (x.rot !== 0 || x.rotWarn)) cells[thCol(COLS.rot)] = x.rot;
+      // ô Góc xoay theo TỪNG dòng đèn (không lấy góc của tuyến): app tự xoay → góc đã dùng (có ghi chú); còn lại → đúng ô đã nhập của dòng (trống thì trống)
+      cells[thCol(COLS.rot)] = !x.missing && x.rotAuto ? x.rot : (x.rotIn ?? null);
       lines.push({ cells, first: k === 0, pass: !!x.pass, chosen: ch === x, note, fb: k === 0 ? r.fallback : null, rotNote: x.rotWarn ? `⚠ ${x.rotWarn}` : null, tiltNote: x.tiltAuto ? `App tự chọn góc ${x.tilt}° (thử 0/5/10/15/20°)${x.tiltWarn ? " — ⚠ " + x.tiltWarn : ""}` : null });
     });
   });
@@ -241,7 +242,7 @@ export function groupByRoute(results, flatRows, routes) {
     const fr = flatRows[i] || {}, k = fr.__route ?? i;
     if (out[k] == null) out[k] = { ...r, options: [], chosen: null, raw: [] };
     const g = out[k];
-    const lab = { fitting: fr[COLS.fitting] ?? null, lampModel: fr[COLS.model] ?? null, ncc: fr[COLS.ncc] ?? null, tilt: r.tilt ?? fr[COLS.tilt] ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, rot: r.rot ?? null, rotAuto: !!r.rotAuto, rotWarn: r.rotWarn || null };
+    const lab = { fitting: fr[COLS.fitting] ?? null, lampModel: fr[COLS.model] ?? null, ncc: fr[COLS.ncc] ?? null, tilt: r.tilt ?? fr[COLS.tilt] ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, rot: r.rot ?? null, rotAuto: !!r.rotAuto, rotWarn: r.rotWarn || null, rotIn: r.rotIn ?? fr[COLS.rot] ?? null };
     if (r.status === "ok") {
       g.status = "ok"; g.req = r.req || g.req; g.roadClass = r.roadClass ?? g.roadClass;
       g.raw.push({ ...lab, iesName: r.iesName, model: r.model, power: r.power, Ltb: r.Ltb, Uo: r.Uo, Ul: r.Ul, TI: r.TI, SR: r.SR, En: r.En, pass: !!r.pass });

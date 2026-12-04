@@ -832,8 +832,8 @@ $("btnPdf").onclick = async () => {
       const opt = pk0 && (res.options||[]).find(o=>o.iesName===pk0.e.name && o.tilt!=null && !o.missing);
       // góc của phương án in ra: Đa phương án → options; Từng phương án → res.tilt (đã quét nếu ô trống)
       const used = opt || (res && res.tilt!=null && (!pk0 || res.iesName===pk0.e.name) ? res : null);
-      const row = used ? {...row0,[COLS.tilt]:used.tilt} : row0; const g=rowToGeometry(row);
-      const tiltNote = used && used.tiltAuto ? `góc nghiêng ${used.tilt}° do app tự chọn (thử 0/5/10/15/20°)${used.tiltWarn?" — ⚠ "+used.tiltWarn:""}` : "";
+      const row = used ? {...row0,[COLS.tilt]:used.tilt, ...(used.rot!=null?{[COLS.rot]:used.rot}:{})} : row0; const g=rowToGeometry(row);
+      const tiltNote = [used && used.tiltAuto ? `góc nghiêng ${used.tilt}° do app tự chọn (thử 0/5/10/15/20°)${used.tiltWarn?" — ⚠ "+used.tiltWarn:""}` : "", used && used.rotWarn ? "⚠ "+used.rotWarn : ""].filter(Boolean).join(" · ");
       // bộ đèn: ưu tiên bộ đã chọn/đã tính (ranked: chosen; each: iesName)
       // một nguồn cho cả mục lục + trang PDF: đèn được chọn, hoặc (không đèn nào Đạt) đúng đèn dòng chỉ định
       const pk = pickReportIes(res, g.meta, iesIndex) || (() => { const m = matchIES(g.meta, iesIndex).ies; return m ? { e: m, note: "" } : null; })();
@@ -851,7 +851,7 @@ $("btnPdf").onclick = async () => {
           // ô góc trống mà không có góc của phương án (vd đèn khác đèn đã tính) → quét như lúc chạy
           const x = calcWithTilt((tilt)=>calcRoad({ies:j.e.ph, ...input, tilt, rot: ro.rot}), input.tilt ?? null);
           let note = x.auto && !/tự chọn/.test(j.note||"") ? [j.note, `góc nghiêng ${x.tilt}° do app tự chọn${x.warn?" — ⚠ "+x.warn:""}`].filter(Boolean).join(" · ") : j.note;
-          if (ro.warn) note = [note, "⚠ "+ro.warn].filter(Boolean).join(" · ");
+          if (ro.warn && !(note||"").includes(ro.warn)) note = [note, "⚠ "+ro.warn].filter(Boolean).join(" · ");
           return {...j, note, input:{...input, tilt:x.tilt, rot: ro.rot}, result: x.r};
         }catch(_){ return null; }
       },

@@ -13,9 +13,9 @@ import { effectiveRot } from "./iesOrient.mjs";
 function calcBest(ies, input, { MF, q0, rfn }) {
   const ro = effectiveRot(input.rot, ies.ph);
   const x = calcWithTilt((tilt) => calcRoad({ ies: ies.ph, ...input, tilt, rot: ro.rot, MF: input.MF ?? MF, ...(q0 ? { q0 } : {}), ...(rfn ? { rfn } : {}) }), input.tilt ?? null);
-  return { r: x.r, tilt: x.tilt, tiltAuto: x.auto, tiltWarn: x.warn, rot: ro.rot, rotAuto: ro.auto, rotWarn: ro.warn };
+  return { r: x.r, tilt: x.tilt, tiltAuto: x.auto, tiltWarn: x.warn, rot: ro.rot, rotAuto: ro.auto, rotWarn: ro.warn, rotIn: input.rot ?? null };
 }
-const poseOf = (x) => ({ rot: x.rot ?? 0, rotAuto: !!x.rotAuto, rotWarn: x.rotWarn || null });
+const poseOf = (x) => ({ rot: x.rot ?? 0, rotAuto: !!x.rotAuto, rotWarn: x.rotWarn || null, rotIn: x.rotIn ?? null });
 
 /** files: [{name, text}] -> chỉ mục [{name, model, power, manufac, ph}] */
 export function buildIesIndex(files) {
@@ -142,10 +142,10 @@ export function runBatchRanked(rows, iesIndex, opts = {}) {
     let req = null;
     for (const c of pool) {
       try {
-        const { r, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn } = calcBest(c, g.input, { MF, q0, rfn });
+        const { r, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn, rotIn } = calcBest(c, g.input, { MF, q0, rfn });
         req = r.req;
         raw.push({
-          iesName: c.name, model: c.model, manufac: c.manufac, power: c.power, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn,
+          iesName: c.name, model: c.model, manufac: c.manufac, power: c.power, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn, rotIn,
           Ltb: r.road.Lav, Uo: r.road.Uo, Ul: r.road.Ul, TI: r.road.TI, SR: r.road.SR,
           En: r.E.avg, pass: r.pass,
         });
@@ -182,14 +182,14 @@ function rankLamps(row, lamps, base, iesIndex, { MF, rfn, q0 }) {
   let req = null;
   for (const lr of lampRows(row)) {
     const g = rowToGeometry(lr);
-    const lab = { fitting: g.meta.fitting || null, lampModel: g.meta.model || null, ncc: lr[COLS.ncc] ?? null, tilt: g.input.tilt, tiltAuto: false, power: g.meta.power };   // tiltAuto chỉ đặt khi đã tính được
+    const lab = { fitting: g.meta.fitting || null, lampModel: g.meta.model || null, ncc: lr[COLS.ncc] ?? null, tilt: g.input.tilt, tiltAuto: false, rotIn: g.input.rot ?? null, power: g.meta.power };   // tiltAuto chỉ đặt khi đã tính được
     const m = matchIES(g.meta, iesIndex);
     if (!m.ies) { raw.push({ ...lab, iesName: null, model: null, pass: false, missing: `thiếu IES: ${m.reason}` }); continue; }
     try {
-      const { r, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn } = calcBest(m.ies, g.input, { MF, q0, rfn });
+      const { r, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn, rotIn } = calcBest(m.ies, g.input, { MF, q0, rfn });
       req = r.req;
       raw.push({
-        ...lab, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn, iesName: m.ies.name, iesNote: m.reason, model: m.ies.model, manufac: m.ies.manufac, power: m.ies.power ?? g.meta.power, specPower: g.meta.power,
+        ...lab, tilt, tiltAuto, tiltWarn, rot, rotAuto, rotWarn, rotIn, iesName: m.ies.name, iesNote: m.reason, model: m.ies.model, manufac: m.ies.manufac, power: m.ies.power ?? g.meta.power, specPower: g.meta.power,
         Ltb: r.road.Lav, Uo: r.road.Uo, Ul: r.road.Ul, TI: r.road.TI, SR: r.road.SR, En: r.E.avg, pass: r.pass,
       });
     } catch (e) { raw.push({ ...lab, iesName: m.ies.name, model: m.ies.model, pass: false, missing: `lỗi tính: ${e.message || e}` }); }

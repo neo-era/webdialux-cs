@@ -26,7 +26,7 @@ export function toRankedShape(results, rows = [], iesIndex = []) {
     const o = {
       iesName: r.iesName || r.chon, model: r.model || e.model || null, manufac: e.manufac || null,
       power: r.power ?? e.power ?? null, Ltb: r.Ltb, Uo: r.Uo, Ul: r.Ul, TI: r.TI, SR: r.SR, En: r.En,
-      pass: !!r.pass, tilt: r.tilt ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, rot: r.rot ?? 0, rotAuto: !!r.rotAuto, rotWarn: r.rotWarn || null, d_Ltb: null, d_Uo: null, d_Ul: null, d_TI: null, d_SR: null, tong1: null, tong2: null,
+      pass: !!r.pass, tilt: r.tilt ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, rot: r.rot ?? 0, rotAuto: !!r.rotAuto, rotWarn: r.rotWarn || null, rotIn: r.rotIn ?? null, d_Ltb: null, d_Uo: null, d_Ul: null, d_TI: null, d_SR: null, tong1: null, tong2: null,
       rank: r.pass ? 1 : null, chosen: !!r.pass,
     };
     return { ...base, options: [o], chosen: r.pass ? o : null };
