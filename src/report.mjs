@@ -34,6 +34,7 @@ export function reportData(input, result, ph, meta = {}) {
       fitting: meta.fitting || "", ncc: meta.ncc || ph.manufac || "",
       P: ph.inputWatts,
       phiLamp: ph.totalLumens, phiLum: ph.totalLumens, // LED: ΦLuminaire ≈ ΦLamp
+      fluxFromCandela: !!ph.fluxFromCandela,           // IES trắc quang tuyệt đối: quang thông tính từ phân bố cường độ
       eta: ph.totalLumens ? 100 : null,                // hiệu suất bộ đèn (%)
       efficacy: eff,                                   // lm/W
       cct: meta.cct || ph.cct || null, cri: meta.cri || ph.cri || null,
@@ -219,7 +220,7 @@ export function falseColorDataURL(result, doc = globalThis.document, vals = resu
  * Polar LDC kiểu DIALux: lưới góc 15° có nhãn, vòng tròn cd/klm có số,
  * đỏ = mặt C0–C180 (ngang đường), xanh = mặt C90–C270 (dọc đường). -> dataURL
  */
-export function polarDataURL(ph, makeIntensity, doc = globalThis.document) {
+export function polarDataURL(ph, makeIntensity, doc = globalThis.document, rot = 0) {
   const I = makeIntensity(ph);
   const klm = (ph.totalLumens || 1000) / 1000;            // quy về cd/klm
   const S = 460, cx = S / 2, cy = 168, R = 190;             // tâm (đèn) phía trên, 0° hướng xuống; R vừa để nhãn 105° còn trong khung
@@ -255,8 +256,10 @@ export function polarDataURL(ph, makeIntensity, doc = globalThis.document) {
     ctx.closePath(); ctx.stroke();
   };
   // Màu theo DIALux: ĐỎ = mặt dọc đường (cánh dơi rộng; IES gọi C90–C270), XANH = mặt ngang đường (IES C0–C180)
-  plane(90, 270, "#d62728");
-  plane(0, 180, "#1f4fd6");
+  // rot = góc C của phía lòng đường trong file IES (v3.8) → mặt dọc đường = C(rot+90)–C(rot+270)
+  const r = ((rot % 360) + 360) % 360;
+  plane((r + 90) % 360, (r + 270) % 360, "#d62728");
+  plane(r, (r + 180) % 360, "#1f4fd6");
   // chú thích đơn vị
   ctx.fillStyle = "#4b5563"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
   ctx.fillText("cd/klm", S - 8, S - 8);
@@ -800,18 +803,23 @@ export function renderRoadPage(doc, { input, result, ph, meta, makeIntensity }) 
     ["File IES", L.iesFile || "—"],
     ["Fitting (theo dữ liệu tuyến)", L.fitting || "—"],
     ["Công suất P", vn(L.P, 1) + " W"],
-    ["Quang thông bóng ΦLamp", vn(L.phiLamp, 0) + " lm"],
-    ["Quang thông bộ đèn ΦLum", vn(L.phiLum, 0) + " lm"],
+    ["Quang thông bóng ΦLamp", vn(L.phiLamp, 0) + " lm" + (L.fluxFromCandela ? " *" : "")],
+    ["Quang thông bộ đèn ΦLum", vn(L.phiLum, 0) + " lm" + (L.fluxFromCandela ? " *" : "")],
     ["Hiệu suất bộ đèn η", vn(L.eta, 0) + " %"],
     ["Hiệu suất phát sáng", vn(L.efficacy, 1) + " lm/W"],
     ["Nhiệt độ màu CCT", L.cct ? L.cct + " K" : "—"],
     ["Chỉ số hoàn màu CRI", L.cri != null ? String(L.cri) : "—"],
   ], { rh: 6.0, fs: 8.6 });
   try {
-    const polar = polarDataURL(ph, makeIntensity, globalThis.document);
-    doc.addImage(polar, "PNG", M + 106, y - 2, 70, 70, undefined, "FAST");
-    doc.setFontSize(8); doc.setTextColor(90, 100, 120);
-    doc.text("Polar LDC (cd/klm) — đỏ: mặt dọc đường (C90–C270 IES), xanh: mặt ngang đường (C0–C180 IES)", M + 106 - 60, y + 71);
+    const rot = ((Number(d.install.rot) || 0) % 360 + 360) % 360;
+    const polar = polarDataURL(ph, makeIntensity, globalThis.document, rot);
+    doc.addImage(polar, "PNG", M + 108, y - 2, 62, 62, undefined, "FAST");
+    doc.setFontSize(6.8); doc.setTextColor(90, 100, 120);
+    // chú thích nằm gọn dưới biểu đồ, trong cột bên phải (không đè bảng thông số, không đè dòng Lưu ý)
+    const cs = (a) => `C${(a + 360) % 360}`;
+    const cap = [`Polar LDC (cd/klm) — đỏ: dọc đường (${cs(rot + 90)}–${cs(rot + 270)} IES),`, `xanh: ngang đường (${cs(rot)}–${cs(rot + 180)} IES)`];
+    if (L.fluxFromCandela) cap.push("* IES tuyệt đối: Φ tính từ phân bố cường độ, η = 100 %");
+    cap.forEach((t, k) => doc.text(t, M + 106, y + 62.5 + k * 2.7));
     doc.setTextColor(30, 30, 40);
   } catch (_) {}
   y = Math.max(yAfter, y + 74) + 4;

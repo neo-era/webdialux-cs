@@ -81,7 +81,7 @@ export function parseIES(text, { applyBallast = false } = {}) {
     throw new Error(`IES hỏng: cần ${needed} số, chỉ có ${nums.length}`);
   }
 
-  return {
+  const out = {
     numLamps, lumensPerLamp, candelaMultiplier, ballastFactor,
     inputWatts, photometricType, unitsType,
     width, length, height,
@@ -94,7 +94,14 @@ export function parseIES(text, { applyBallast = false } = {}) {
     luminaireName: keywords.LUMINAIRE || null,
     cct: findKeyword(keywords, ["CCT", "COLORTEMP", "COLOURTEMP", "KELVIN", "TC"], /(\d{3,5})\s*K/i),
     cri: findKeyword(keywords, ["CRI", "RA", "COLORRENDER", "COLOURRENDER"], /(?:CRI|RA)\s*[:=]?\s*(\d{2,3})/i),
+    fluxFromCandela: false,
   };
+  // Trắc quang tuyệt đối (LED: số lumen bóng = -1): quang thông bộ đèn = tích phân phân bố cường độ (v4.0)
+  if (!(out.totalLumens > 0)) {
+    const f = integrateFlux(out);
+    if (f > 0 && isFinite(f)) { out.totalLumens = f; out.fluxFromCandela = true; }
+  }
+  return out;
 }
 
 /**
