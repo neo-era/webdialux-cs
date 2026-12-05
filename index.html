@@ -291,7 +291,7 @@ body.area .not-area{display:none!important}
     <h3>2. Các bước chạy</h3>
     <ol>
       <li>Bấm <b>📄 Chọn file Excel</b> → chọn file dữ liệu tuyến.</li>
-      <li>Bấm <b>📁 Chọn thư mục IES</b> → chọn thư mục chứa .ies.</li>
+      <li>Bấm <b>📁 Chọn thư mục IES</b> → chọn thư mục chứa .ies. Trên <b>iPhone/iPad/Android</b> (không chọn được thư mục): trong bảng chọn của app Tệp bấm <b>•••</b> → <b>Chọn</b>, tích các file .ies rồi bấm <b>Mở</b>.</li>
       <li>Chỉnh <b>MF</b> (hệ số bảo trì, mặc định 0,8), <b>Mặt đường (q0)</b> và <b>Chế độ</b> nếu cần. <b>q0</b> là hệ số độ chói trung bình của mặt đường (CIE R3): mặc định <b>0,08</b> (Tarmac theo DIALux); chọn 0,07 nếu dùng R3 chuẩn CIE. Độ chói Ltb tỉ lệ thuận với q0.</li>
       <li>Bấm <b>▶ Chạy</b> → xem bảng kết quả + thẻ tổng hợp (Đạt / Không đạt / Thiếu IES). Lọc hoặc gõ tên tuyến để tìm.</li>
       <li>Bấm <b>⬇️ Tải file kết quả</b> → tải về file Excel <b>mới</b> gồm 3 sheet (xem mục 4). File dữ liệu gốc không bị thay đổi.</li>
@@ -452,8 +452,9 @@ $("btnXlsx").onclick = async () => {
       const [h] = await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"],"application/vnd.ms-excel.sheet.macroEnabled.12":[".xlsm"]}}]});
       xlsxHandle=h; const f=await h.getFile(); xlsxBuf=await f.arrayBuffer(); loadWb(f.name);
     } else {
-      const inp=Object.assign(document.createElement("input"),{type:"file",accept:".xlsx,.xlsm"});
-      inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; xlsxBuf=await f.arrayBuffer(); loadWb(f.name); };
+      // iOS có thể làm mờ .xlsm khi lọc theo đuôi → trên điện thoại không lọc, tự kiểm đuôi sau khi chọn
+      const inp=Object.assign(document.createElement("input"),{type:"file"}); if(!pickFilesOnly()) inp.accept=".xlsx,.xlsm";
+      inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; if(!/\.xls[xm]?$/i.test(f.name)){ setStatus(`"${f.name}" không phải file Excel (.xlsx/.xlsm).`,true); return; } xlsxBuf=await f.arrayBuffer(); loadWb(f.name); };
       inp.click();
     }
   }catch(e){ if(e.name!=="AbortError") setStatus("Lỗi mở Excel: "+e.message,true); }
@@ -490,6 +491,8 @@ function loadWb(name){
 }
 
 // ---- Chọn thư mục IES ----
+// điện thoại/máy tính bảng (iOS, Android): trình chọn tệp không hỗ trợ chọn thư mục → chọn nhiều file
+function pickFilesOnly(){ const ua=navigator.userAgent; return /iphone|ipad|ipod|android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
 $("btnIes").onclick = async () => {
   try{
     iesFiles=[];
@@ -498,8 +501,13 @@ $("btnIes").onclick = async () => {
       await collect(dir);
     } else {
       const inp=Object.assign(document.createElement("input"),{type:"file"});
-      inp.webkitdirectory=true; inp.multiple=true;
-      inp.onchange=async()=>{ for(const f of inp.files){ if(f.name.toLowerCase().endsWith(".ies")) iesFiles.push({name:f.name,text:await f.text()}); } finishIes(); };
+      // iPhone/iPad/Android không chọn được cả thư mục: chọn NHIỀU FILE (không đặt webkitdirectory, không lọc accept —
+      // iOS làm mờ file .ies nếu lọc theo đuôi vì không có kiểu tệp hệ thống cho .ies)
+      if (pickFilesOnly()) { inp.multiple=true; setStatus("Chọn các file .ies: trong bảng chọn bấm ••• → Chọn, tích các file rồi bấm Mở."); }
+      else { inp.webkitdirectory=true; inp.multiple=true; }
+      inp.onchange=async()=>{ const skip=[]; for(const f of inp.files){ if(f.name.toLowerCase().endsWith(".ies")) iesFiles.push({name:f.name,text:await f.text()}); else skip.push(f.name); }
+        if(!iesFiles.length){ setStatus(`Không có file .ies trong ${inp.files.length} file đã chọn${skip.length?` (${skip.slice(0,3).join(", ")}${skip.length>3?"…":""})`:""}.`,true); return; }
+        finishIes(); };
       inp.click(); return;
     }
     finishIes();
