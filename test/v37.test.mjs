@@ -140,7 +140,7 @@ test("Excel kết quả: góc theo từng phương án (Chấm điểm chi tiế
   const s1 = await aoaOf(wb, "Chấm điểm chi tiết");
   assert.equal(s1[3][11], "Nghiêng (°)");
   const tilts = s1.slice(4).filter((r) => r[21]).map((r) => r[11]);
-  assert.deepEqual(tilts.sort((a, b) => a - b), res[0].options.filter((o) => o.pass).map((o) => o.tilt).sort((a, b) => a - b));
+  assert.deepEqual(tilts.sort((a, b) => a - b), res[0].options.filter((o) => !o.missing && o.Ltb != null).map((o) => o.tilt).sort((a, b) => a - b));
   const s3 = await aoaOf(wb, "Theo tuyến");
   const h3 = s3[3]; assert.match(String(h3[h3.length - 1]), /Góc nghiêng/);
   assert.equal(s3[4][h3.length - 1], res[0].chosen.tilt);

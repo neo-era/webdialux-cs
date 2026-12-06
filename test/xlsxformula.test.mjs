@@ -54,7 +54,7 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg}: ${a} ≠ 
 function layout(res) {
   const out = []; let r = 5;
   res.forEach((t, ti) => {
-    const opts = (t.options || []).filter((o) => o.pass);
+    const opts = (t.options || []).filter((o) => !o.missing && o.Ltb != null);   // v4.1: ghi cả bộ đèn Không đạt
     if (t.status !== "ok" || opts.length === 0) { out.push({ ti, row: r++, status: true }); return; }
     const first = r;
     opts.forEach((o) => out.push({ ti, row: r++, o, first, last: first + opts.length - 1 }));
@@ -87,10 +87,11 @@ test("tiêu chí 1 — sheet 1: Kết quả/Điểm/Tổng/Hạng/✓ là công 
   for (const x of lay.filter((y) => y.o)) {
     const o = x.o;
     for (const c of [29, 30, 31, 32, 33, 34, 35, 36, 37, 38]) assert.ok(ws.getCell(x.row, c).value?.formula, `ô ${x.row},${c} phải là công thức`);
-    const exp = ["ĐẠT", o.d_Ltb, o.d_Uo, o.d_Ul, o.d_TI, o.d_SR, o.tong1, o.tong2, o.rank, o.chosen ? "✓" : ""];
+    const exp = o.pass ? ["ĐẠT", o.d_Ltb, o.d_Uo, o.d_Ul, o.d_TI, o.d_SR, o.tong1, o.tong2, o.rank, o.chosen ? "✓" : ""]
+      : ["KHÔNG ĐẠT", "", "", "", "", "", "", "", "", ""];   // dòng Không đạt: không điểm, không hạng
     exp.forEach((e, k) => {
       const got = val(hf, S1, x.row, 29 + k);
-      assert.equal(got, e, `tuyến ${x.ti + 1} dòng ${x.row} cột ${29 + k}: HF=${got} app=${e}`);
+      assert.equal(got ?? "", e ?? "", `tuyến ${x.ti + 1} dòng ${x.row} cột ${29 + k}: HF=${got} app=${e}`);
       assert.equal(ws.getCell(x.row, 29 + k).model.result ?? "", e ?? "", `cache dòng ${x.row} cột ${29 + k}`); // .value giấu result=0; file vẫn ghi <v>0</v>
     });
     if (o.tong2 > 0) ties++;
@@ -147,7 +148,7 @@ test("tiêu chí 5 + ca biên: tuyến lỗi giữ dòng trạng thái; định 
   const ws = wb.getWorksheet(S1);
   const st = lay.find((x) => x.status && results[x.ti].status !== "ok");
   assert.match(String(ws.getCell(st.row, 29).value), /thiếu/);
-  const one = lay.find((x) => x.o && x.first === x.last);
+  const one = lay.find((x) => x.o && x.o.pass && results[x.ti].options.filter((o) => o.pass).length === 1 && x.row === x.first);
   assert.ok(one, "có tuyến chỉ 1 phương án đạt");
   assert.deepEqual([30, 35, 37, 38].map((c) => val(hf, S1, one.row, c)), [1, 5, 1, "✓"]);
   assert.equal(ws.getCell(one.row, 23).numFmt, "0.00");
@@ -158,7 +159,7 @@ test("chế độ Từng phương án: cột điểm để trống như app, K�
   const shaped = toRankedShape(runBatch(rows.slice(0, 60), idx, { MF: 0.8, q0: 0.08 }), rows.slice(0, 60), idx);
   const wbE = await buildResultWorkbook(ExcelJS, { results: shaped, rows: rows.slice(0, 60) });
   const hfE = toHF(wbE), ws = wbE.getWorksheet(S1);
-  const lE = layout(shaped).filter((x) => x.o);
+  const lE = layout(shaped).filter((x) => x.o && x.o.pass);
   assert.ok(lE.length > 0);
   for (const x of lE) {
     assert.ok(ws.getCell(x.row, 29).value?.formula);
@@ -182,7 +183,7 @@ test("đồng hạng tuyệt đối (cùng IES nạp 2 tên, cùng CS): chỉ 1 
   const res = runBatchRanked(rows.slice(0, 40), dupIdx, { MF: 0.8, q0: 0.08 });
   const wbD = await buildResultWorkbook(ExcelJS, { results: res, rows: rows.slice(0, 40) });
   const hfD = toHF(wbD); let checked = 0;
-  for (const x of layout(res).filter((y) => y.o)) {
+  for (const x of layout(res).filter((y) => y.o && y.o.pass)) {
     assert.equal(val(hfD, S1, x.row, 37), x.o.rank, `dòng ${x.row} hạng`);
     assert.equal(val(hfD, S1, x.row, 38), x.o.chosen ? "✓" : "", `dòng ${x.row} ✓`);
     checked++;

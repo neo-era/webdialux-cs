@@ -29,7 +29,7 @@ export function toRankedShape(results, rows = [], iesIndex = []) {
       pass: !!r.pass, tilt: r.tilt ?? null, tiltAuto: !!r.tiltAuto, tiltWarn: r.tiltWarn || null, rot: r.rot ?? 0, rotAuto: !!r.rotAuto, rotWarn: r.rotWarn || null, rotIn: r.rotIn ?? null, d_Ltb: null, d_Uo: null, d_Ul: null, d_TI: null, d_SR: null, tong1: null, tong2: null,
       rank: r.pass ? 1 : null, chosen: !!r.pass,
     };
-    return { ...base, options: [o], chosen: r.pass ? o : null };
+    return { ...base, unscored: true, options: [o], chosen: r.pass ? o : null };   // Từng phương án: app không chấm điểm
   });
 }
 
@@ -135,17 +135,18 @@ export async function buildResultWorkbook(ExcelJS, { results, rows = [], q0 = 0.
       r1(g.spacing), r1(g.width), g.lanes ?? "", r1(g.H), r2(g.overhang), r2(g.setback), r0(g.tilt), arrLbl(g.arrangement),
       r2(req.Ltb), r2(req.Uo), r2(req.Ul), r0(req.TI), r2(req.SR)];
     const blank = head.map(() => null);
-    const opts = (r.options || []).filter((o) => o.pass);
+    // v4.1: ghi CẢ bộ đèn Đạt lẫn Không đạt (công thức điểm/hạng chỉ tính dòng "ĐẠT"); chỉ bỏ dòng thiếu IES
+    const opts = (r.options || []).filter((o) => !o.missing && o.Ltb != null);
     zebra = !zebra;
     if (r.status !== "ok" || opts.length === 0) {
-      const row = ws.addRow([...head, "", "", "", "", null, null, null, null, null, null, r.status !== "ok" ? r.status : "KHÔNG ĐẠT (không bộ đèn nào đạt)", null, null, null, null, null, null, null, null, ""]);
+      const row = ws.addRow([...head, "", "", "", "", null, null, null, null, null, null, r.status !== "ok" ? r.status : "KHÔNG ĐẠT (không tính được bộ đèn nào)", null, null, null, null, null, null, null, null, ""]);
       styleBody(row, zebra); mark(row.getCell(29), false);
       row.getCell(1).border = { ...BORDER, top: { style: "medium", color: { argb: C.head } } };
       return;
     }
     const a = ws.rowCount + 1, b = a + opts.length - 1;
     groupOf[ti] = { a, b };
-    const scored = opts[0].d_Ltb != null; // chế độ Từng phương án: app không chấm điểm → để trống
+    const scored = !r.unscored; // chế độ Từng phương án (toRankedShape): app không chấm điểm → để trống
     const rg = (c) => `$${c}$${a}:$${c}$${b}`, P = (n) => `AC${n}<>"ĐẠT"`;
     opts.forEach((o, k) => {
       const n = a + k;
