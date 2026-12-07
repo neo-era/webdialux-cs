@@ -80,6 +80,8 @@ tr:last-child td{border-bottom:none}
 .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.fail{background:var(--fail-bg);color:var(--fail)}
 .pill.na{background:var(--warn-bg);color:var(--warn)}
 .auto{color:var(--accent);font-weight:700;margin-left:3px;cursor:help}
+tr.failrow td{color:var(--muted)}
+tr.failrow td.bad{color:var(--fail);font-weight:600}
 .tilt{color:var(--muted);font-size:.85em;white-space:nowrap;cursor:help}
 .tilt.warn{color:var(--warn,#b45309)}
 .legend{font-size:12px;color:var(--muted);margin:8px 2px 0}
@@ -661,29 +663,33 @@ function drawRowsRanked(tb){
         `<td class="t"><span class="pill na">${r.status}</span></td>`;
       tb.appendChild(tr); continue;
     }
-    const opts=(r.options||[]).filter(o=>o.pass); // bỏ hẳn các bộ rớt
+    // v4.1: hiện CẢ bộ đèn Đạt lẫn Không đạt (Đạt theo hạng trước, rồi Không đạt); chỉ bỏ dòng không tính được (thiếu IES)
+    const opts=(r.options||[]).filter(o=>!o.missing && o.Ltb!=null);
+    const q=r.req||{}, r2=(x)=>Math.round(x*100)/100;
     if(opts.length===0){
       const tr=document.createElement("tr"); tr.className="route-head";
       tr.innerHTML=`<td class="t num">${r.stt??""}</td><td class="t">${r.tuyen??""}</td>`+
         `<td class="num">${autoMark(r.roadClass||"",r.autoClass,clsTip)}</td>`+
-        `<td class="t" colspan="10" style="color:var(--muted)">không có bộ đèn nào Đạt</td>`+
+        `<td class="t" colspan="10" style="color:var(--muted)">không tính được bộ đèn nào</td>`+
         `<td class="t"><span class="pill fail">KHÔNG ĐẠT</span></td>`;
       tb.appendChild(tr); continue;
     }
     opts.forEach((o,k)=>{
       const tr=document.createElement("tr");
-      if(o.chosen) tr.className="chosen";
+      if(o.chosen) tr.className="chosen"; else if(!o.pass) tr.className="failrow";
       // cột định danh tuyến chỉ in ở dòng đầu
       const head = k===0;
       const stt = head ? (r.stt??"") : "";
       const tuyen = head ? (r.tuyen??"") : "";
       const cls = head ? autoMark(r.roadClass||"",r.autoClass,clsTip) : "";
       const rankCell = o.pass ? (o.chosen?`<b>${o.rank} ◀</b>`:o.rank) : "—";
-      const kq = `<span class="pill ${o.pass?"ok":"fail"}">${o.pass?"ĐẠT":"rớt"}</span>`;
+      const kq = `<span class="pill ${o.pass?"ok":"fail"}">${o.pass?"ĐẠT":"KHÔNG ĐẠT"}</span>`;
       const bad = (v,ok)=>!ok;
       tr.innerHTML=`<td class="t num">${stt}</td><td class="t">${tuyen}</td><td class="num">${cls}</td>`+
         `<td class="t">${o.lampModel||o.model||cleanIes(o.iesName)}${tiltTag(o)}</td><td class="t">${o.ncc||o.manufac||""}</td><td class="num">${o.power??""}</td>`+
-        cell(fmt(o.Ltb),!o.pass)+cell(fmt(o.Uo))+cell(fmt(o.Ul))+cell(fmt(o.TI,0))+cell(fmt(o.SR))+
+        // chỉ tiêu nào rớt thì tô đỏ (so trên số làm tròn như khi xét Đạt)
+        cell(fmt(o.Ltb),q.Ltb!=null&&r2(o.Ltb)<q.Ltb)+cell(fmt(o.Uo),q.Uo!=null&&r2(o.Uo)<q.Uo)+cell(fmt(o.Ul),q.Ul!=null&&r2(o.Ul)<q.Ul)+
+        cell(fmt(o.TI,0),q.TI!=null&&Math.round(o.TI)>q.TI)+cell(fmt(o.SR),q.SR!=null&&o.SR!=null&&r2(o.SR)<q.SR)+
         `<td class="num">${o.tong1!=null?o.tong1:"—"}</td>`+
         `<td class="num">${rankCell}</td>`+
         `<td class="t">${kq}</td>`;
@@ -736,12 +742,12 @@ async function saveRanked(){
           "","","","", "","","","","","", r.status, "","","","","","","","", "", "","",""]);
         continue;
       }
-      const opts=(r.options||[]).filter(o=>o.pass); const chosen=r.chosen;
+      const opts=(r.options||[]).filter(o=>!o.missing && o.Ltb!=null); const chosen=r.chosen;
       if(opts.length===0){
         aoa.push([r.stt??"",r.tuyen??"", n2(g.H),n2(g.overhang),n0(g.tilt),n2(g.width),n2(g.spacing),"", g.arrangement||"", "", g.lanes||"",
           meta.loaituyen||"", r.roadClass||"", srcLbl(r.classSource), surf,
           yge(req.Ltb),yge(req.Uo),yge(req.Ul),yle(req.TI),yge(req.SR),
-          "","","","", "","","","","","", "KHÔNG ĐẠT (không bộ đèn nào đạt)", "","","","","","","","", "", "","",""]);
+          "","","","", "","","","","","", "KHÔNG ĐẠT (không tính được bộ đèn nào)", "","","","","","","","", "", "","",""]);
         continue;
       }
       opts.forEach((o,k)=>{
