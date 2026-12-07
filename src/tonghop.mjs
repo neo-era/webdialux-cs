@@ -136,7 +136,8 @@ export async function buildTongHopWorkbook(ExcelJS, { rows = null, version = VER
     const lamps = (o.__lamps && o.__lamps.length) ? o.__lamps : [null];
     lamps.forEach((l, k) => {
       const cells = routeCells(o, k === 0);
-      if (l) { cells[LAMP.fit] = l.fitting ?? null; cells[LAMP.model] = l.model ?? null; cells[LAMP.ncc] = l.ncc ?? null; cells[LAMP.power] = l.power ?? null; if (l.tilt != null) cells[LAMP.tilt] = l.tilt; cells[thCol(COLS.rot)] = l.rot ?? null; }
+      if (l) { cells[LAMP.fit] = l.fitting ?? null; cells[LAMP.model] = l.model ?? null; cells[LAMP.ncc] = l.ncc ?? null; cells[LAMP.power] = l.power ?? null; if (l.tilt != null) cells[LAMP.tilt] = l.tilt; cells[thCol(COLS.rot)] = l.rot ?? null;
+        if (l.cct != null) cells[thCol("CCT (K)")] = l.cct; if (l.cri != null) cells[thCol("CRI")] = l.cri; }
       else for (const key of [COLS.fitting, COLS.model, COLS.ncc, COLS.power]) if (o[key] != null) cells[thCol(key)] = o[key];
       lines.push({ cells, first: k === 0, miss: k === 0 ? o.__missing : null });
     });

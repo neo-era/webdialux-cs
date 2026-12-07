@@ -174,6 +174,7 @@ export function lampRows(row) {
     ...row, [COLS.fitting]: l.fitting ?? null, [COLS.model]: l.model ?? null, [COLS.ncc]: l.ncc ?? null,
     [COLS.power]: l.power ?? null, [COLS.tilt]: l.tilt ?? null,   // dòng trống góc → quét, KHÔNG mượn góc dòng khác
     [COLS.rot]: l.rot ?? null,                                     // góc xoay riêng từng dòng đèn; trống → tự nhận hướng IES
+    "CCT (K)": l.cct ?? row["CCT (K)"] ?? null, CRI: l.cri ?? row.CRI ?? null,   // màu ánh sáng: dòng đèn trống → theo tuyến
   }));
 }
 

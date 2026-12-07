@@ -28,9 +28,10 @@ const ALIAS = {
   "độ rộng vỉa hè mỗi bên (m)": COLS.sidewalk,
 };
 // cột bộ đèn: không chép (tuyến để trống bộ đèn → app tự chọn từ thư mục IES)
-const LAMP_COLS = new Set([COLS.fitting, COLS.model, COLS.ncc, COLS.power, "CCT (K)", "CRI"]);
+// CCT/CRI không bỏ (v4.2): là thông tin màu ánh sáng của bộ đèn cần in báo cáo, tô màu phối cảnh 3D
+const LAMP_COLS = new Set([COLS.fitting, COLS.model, COLS.ncc, COLS.power]);
 // cột góc nghiêng thuộc từng dòng đèn
-const PER_LAMP = new Set([COLS.tilt, COLS.rot]);   // giá trị riêng từng dòng đèn
+const PER_LAMP = new Set([COLS.tilt, COLS.rot, "CCT (K)", "CRI"]);   // giá trị riêng từng dòng đèn
 // thông số bắt buộc để app tính được (thiếu → cảnh báo + tô vàng ô trong file xuất)
 const REQUIRED = [COLS.H, COLS.width, COLS.spacing];
 
@@ -177,7 +178,8 @@ export function convertRawSheets(sheets, { keepLamps = false } = {}) {
       const lamps = rt.rows.map((x) => ({
         fitting: clean(x.row[col(COLS.fitting)]), model: clean(x.row[col(COLS.model)]), ncc: clean(x.row[col(COLS.ncc)]),
         power: clean(x.row[col(COLS.power)]), tilt: clean(x.row[col(COLS.tilt)]),
-        rot: col(COLS.rot) != null ? clean(x.row[col(COLS.rot)]) : null, excelRow: x.excelRow,
+        rot: col(COLS.rot) != null ? clean(x.row[col(COLS.rot)]) : null,
+        cct: col("CCT (K)") != null ? clean(x.row[col("CCT (K)")]) : null, cri: col("CRI") != null ? clean(x.row[col("CRI")]) : null, excelRow: x.excelRow,
       })).map((l) => { for (const k of Object.keys(l)) if (k !== "excelRow" && blank(l[k])) l[k] = null; return l; })
         .filter((l) => l.model != null || l.fitting != null);
       Object.defineProperty(o, "__lamps", { value: lamps, enumerable: false });
