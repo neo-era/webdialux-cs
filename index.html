@@ -184,6 +184,7 @@ body.area .not-area{display:none!important}
     <div class="controls">
       <div class="dock" role="toolbar" aria-label="Thao tác chính">
       <button id="btnXlsx"><i aria-hidden="true">📄</i><span class="long">Chọn file Excel</span><span class="short">Excel</span></button>
+      <button id="btnManual" class="road-only" title="Nhập thông tin tuyến đường ngay trên app (không cần file Excel)"><i aria-hidden="true">✍️</i><span class="long">Nhập tuyến</span><span class="short">Nhập</span></button>
       <button id="btnIes"><i aria-hidden="true">📁</i><span class="long">Chọn thư mục IES</span><span class="short">IES</span></button>
       <label class="opt">MF <input type="number" id="mf" value="0.8" step="0.05" min="0.3" max="1"></label>
       <label class="opt not-area">Mặt đường (q0)
@@ -207,6 +208,7 @@ body.area .not-area{display:none!important}
           <div class="menu-sep" id="verMenu">WebDialux-CS v1.2</div>
           <button class="menu-item only-mobile" id="mPdf" role="menuitem">📑 Xuất PDF</button>
           <button class="menu-item" id="mHelp" role="menuitem">📖 Hướng dẫn sử dụng</button>
+          <button class="menu-item" id="mManual" role="menuitem">✍️ Nhập tuyến đường trên app</button>
           <button class="menu-item" id="mRaw" role="menuitem">🔄 Chuyển Excel thô → file dữ liệu (đường)</button>
           <button class="menu-item" id="mTemplate" role="menuitem">⬇ Tải Excel mẫu (đường)</button>
           <button class="menu-item" id="mTemplateArea" role="menuitem">⬇ Tải Excel mẫu khu vực</button>
@@ -221,7 +223,7 @@ body.area .not-area{display:none!important}
     </div>
   </header>
 
-  <div class="status" id="status">Chọn file Excel dữ liệu tuyến và thư mục chứa file .ies để bắt đầu. Mọi tính toán chạy local trên máy — dữ liệu Excel/IES không gửi lên mạng.</div>
+  <div class="status" id="status">Chọn file Excel dữ liệu tuyến (hoặc bấm ✍️ Nhập tuyến để nhập ngay trên app) và thư mục chứa file .ies để bắt đầu. Mọi tính toán chạy local trên máy — dữ liệu Excel/IES không gửi lên mạng.</div>
   <section id="areaView" class="area-only" aria-label="Chế độ khu vực tự do"></section>
   <section id="bridgeView" class="bridge-only" aria-label="Chế độ cầu"></section>
 
@@ -282,6 +284,14 @@ body.area .not-area{display:none!important}
       <li><b>Thư mục IES</b>: chứa các file <code>.ies</code> (IESNA LM-63). App tự dò theo thư mục con. Tên file nên có model + công suất (vd <code>…MAGNOLIA…60W…</code>) để khớp đúng.</li>
     </ul>
 
+    <h3>1a. Nhập tuyến ngay trên app (không cần Excel)</h3>
+    <ul>
+      <li>Chế độ <b>Đường</b> → bấm <b>✍️ Nhập tuyến</b>. Bắt buộc 4 ô: Tên tuyến, Độ cao lắp đặt H (mặt đường → <b>tâm quang</b> bộ đèn), Độ rộng lòng đường W (tổng các làn, <b>không</b> gồm dải phân cách), Khoảng cách trụ S. Số gõ được kiểu 7,5.</li>
+      <li>Hình mặt cắt + cấp đường app sẽ dùng cập nhật khi gõ. Ô để trống → app tự gán (liệt kê ở mục <i>ⓘ mặc định/tự đoán</i>). Cấp đường chỉ đoán theo bề rộng → ghi <b>CẤP ĐƯỜNG TẠM ĐOÁN</b> — nên chọn Loại tuyến hoặc Cấp đường.</li>
+      <li>⛔ lỗi (ô đỏ) thì tuyến không đưa vào chạy; ⚠ cảnh báo vẫn tính được. Đường có dải phân cách mà trụ không đặt giữa: dải phân cách không đưa vào tính → kết quả có thể lạc quan, nên tính riêng từng chiều.</li>
+      <li><b>Lưu tuyến</b> (Enter) · <b>＋ Tuyến mới</b> (chép sẵn H, S, bố trí của tuyến trước) · menu ⋯: nhân bản, xoá (có Hoàn tác), tải Excel dữ liệu (đúng file mẫu), lấy tuyến từ file Excel đang mở.</li>
+      <li><b>▶ Dùng N tuyến</b> → chọn thư mục IES → <b>▶ Chạy</b> như file Excel. Dữ liệu nhập tay chỉ lưu trên trình duyệt của máy này (không gửi lên mạng); xoá bằng menu ⋯ → Xoá toàn bộ dữ liệu nhập tay.</li>
+    </ul>
     <h3>1b. Chuyển Excel thô → file dữ liệu</h3>
     <ul>
       <li>☰ Menu → <b>🔄 Chuyển Excel thô → file dữ liệu (đường)</b> → chọn file tổng hợp (xlsx/xlsm) có các cột cùng tên với file mẫu (tiêu đề ở dòng bất kỳ, được xuống dòng, có chú thích trong ngoặc).</li>
@@ -439,7 +449,7 @@ function setMode(m){
 }
 // móc kiểm thử tự động (E2E): nạp IES/Excel không qua hộp thoại chọn file
 window.__webdialux = { area: AREA, bridge: BRIDGE, setMode, loadIes: (files) => { iesFiles = files; finishIes(); },
-  loadXlsx: (buf, name) => { xlsxBuf = buf; loadWb(name); } };
+  loadXlsx: (buf, name) => openXlsxBuffer(buf, name), openManual: () => openManual() };
 $("segRoad").onclick = () => setMode("road");
 $("segArea").onclick = () => setMode("area");
 $("segBridge").onclick = () => setMode("bridge");
@@ -452,15 +462,17 @@ $("btnXlsx").onclick = async () => {
   try{
     if(hasFSA){
       const [h] = await window.showOpenFilePicker({types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx"],"application/vnd.ms-excel.sheet.macroEnabled.12":[".xlsm"]}}]});
-      xlsxHandle=h; const f=await h.getFile(); xlsxBuf=await f.arrayBuffer(); loadWb(f.name);
+      const f=await h.getFile(); openXlsxBuffer(await f.arrayBuffer(), f.name); xlsxHandle=h;
     } else {
       // iOS có thể làm mờ .xlsm khi lọc theo đuôi → trên điện thoại không lọc, tự kiểm đuôi sau khi chọn
       const inp=Object.assign(document.createElement("input"),{type:"file"}); if(!pickFilesOnly()) inp.accept=".xlsx,.xlsm";
-      inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; if(!/\.xls[xm]?$/i.test(f.name)){ setStatus(`"${f.name}" không phải file Excel (.xlsx/.xlsm).`,true); return; } xlsxBuf=await f.arrayBuffer(); loadWb(f.name); };
+      inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return; if(!/\.xls[xm]?$/i.test(f.name)){ setStatus(`"${f.name}" không phải file Excel (.xlsx/.xlsm).`,true); return; } openXlsxBuffer(await f.arrayBuffer(), f.name); };
       inp.click();
     }
   }catch(e){ if(e.name!=="AbortError") setStatus("Lỗi mở Excel: "+e.message,true); }
 };
+// v4.3: một cửa nạp dữ liệu tuyến dạng Excel — nút chọn file, móc E2E, Excel thô, khung Nhập tuyến
+function openXlsxBuffer(buf, name){ xlsxBuf = buf; xlsxHandle = null; loadWb(name); }
 function loadWb(name){
   try{
     const w = XLSX.read(xlsxBuf,{type:"array"});
@@ -535,9 +547,37 @@ function finishIes(){
 }
 function maybeEnableRun(){ $("btnRun").disabled = !(rows && iesIndex.length); }
 
+// ---- v4.3: Nhập tuyến trên app ----
+async function openManual(){
+  if ($("btnRun").classList.contains("busy")) return;
+  $("menu").hidden = true;
+  if (areaMode || bridgeMode) setMode("road");
+  try{
+    const [{ openRouteForm }, { buildTemplateWorkbook }, { sheetAoA }] = await Promise.all([import("./src/routeForm.mjs"), import("./src/template.mjs"), import("./src/manualRoute.mjs")]);
+    const sheetBuffer = (rws) => { const w = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(w, XLSX.utils.aoa_to_sheet(sheetAoA(rws)), "DU LIEU TUYEN"); return XLSX.write(w, { type: "array", bookType: "xlsx" }); };
+    openRouteForm({
+      isBusy: () => $("btnRun").classList.contains("busy"),
+      // chỉ file PHẲNG (sheet DU LIEU TUYEN / file cũ), không phải file tổng hợp nhiều dòng đèn
+      getFileRows: () => (wb && rows && !routeRows && !/^NhapTay/.test(xlsxName)) ? rows : null,
+      useRows: async (rws, skipped) => {
+        const name = "NhapTay.xlsx";
+        openXlsxBuffer(sheetBuffer(rws), name);
+        if (!rows) throw new Error("không nạp được dữ liệu nhập tay");
+        setStatus(`Dữ liệu nhập trên app: ${rws.length} tuyến${skipped.length ? ` (bỏ ${skipped.length} tuyến còn lỗi: ${skipped.join(", ")})` : ""}. ${iesIndex.length ? "Bấm ▶ Chạy." : "Giờ chọn thư mục IES rồi ▶ Chạy."}`, skipped.length > 0);
+      },
+      sheetBuffer, buildTemplate: buildTemplateWorkbook, ExcelJS: window.ExcelJS || null,
+      saveXlsx: (buf, name) => saveXlsxBuffer(buf, name), fileName: (k) => outName(k, "NhapTay", "xlsx"),
+      iesModels: () => [...new Set(iesIndex.map((x) => x.model).filter(Boolean))].sort(),
+      q0: () => parseFloat($("q0").value) || 0.08,
+    });
+  }catch(e){ setStatus("Không mở được khung nhập tuyến: "+e.message, true); }
+}
+$("btnManual").onclick = () => openManual();
+$("mManual").onclick = () => openManual();
+
 // ---- Chạy ----
 // Trạng thái "đang chạy": nút Chạy hiện vòng xoay + tiến độ, khoá các nút khác để không bấm chồng
-const RUN_LOCK = ["btnRun","btnXlsx","btnIes","btnSave","btnPdf","mode","mf","q0"];
+const RUN_LOCK = ["btnRun","btnXlsx","btnIes","btnSave","btnPdf","mode","mf","q0","btnManual","mManual","mRaw"];
 function setRunning(on, txt){
   const b=$("btnRun");
   if(on){
@@ -574,7 +614,12 @@ $("btnRun").onclick = async () => {
   render();
   const nAuto = results.reduce((n,r)=>n+(r.options?r.options.filter(o=>o.tiltAuto&&o.tilt!=null&&!o.missing).length:(r.tiltAuto?1:0)),0);
   const extra = (resultMode==="rank" ? ` · ${results.reduce((n,r)=>n+(r.options?r.options.length:0),0)} lượt tính đèn` : "") + (nAuto ? ` · ${nAuto} phương án app tự chọn góc nghiêng (ô góc trống)` : "");
-  setStatus(`Đã tính ${resRows!==rows?`${results.length} dòng đèn của ${rows.length} tuyến`:`${results.length} tuyến`} trong ${ms} ms${extra}.`);
+  // v4.3: đường có dải phân cách mà trụ không đặt giữa — engine tính gộp W (chuyên gia chiếu sáng yêu cầu nhắc)
+  const nMed = rows.filter((r)=>{ try{ const g=rowToGeometry(r).input; return g.median && !/giữa|giua|center|median/i.test(String(g.arrangement)); }catch(e){ return false; } }).length;
+  const nGuess = results.filter((r)=>r.classSource==="hình học").length;
+  setStatus(`Đã tính ${resRows!==rows?`${results.length} dòng đèn của ${rows.length} tuyến`:`${results.length} tuyến`} trong ${ms} ms${extra}.`
+    + (nMed ? ` ⚠ ${nMed} tuyến có dải phân cách: dải không đưa vào tính (lòng đường tính liền W) — kết quả có thể lạc quan, nên tính riêng từng chiều.` : "")
+    + (nGuess ? ` ⚠ ${nGuess} tuyến CẤP ĐƯỜNG TẠM ĐOÁN theo hình học — chưa xác nhận.` : ""), nMed + nGuess > 0);
   $("btnSave").disabled=false; $("btnPdf").disabled=false;
 };
 
@@ -607,13 +652,15 @@ function visibleIndices(){ const out=[]; results.forEach((r,i)=>{ if(matchFilter
 
 // mỗi lô chạy ≈ 150 lượt tính (ô góc trống → mỗi đèn 5 góc) để giao diện không đứng lâu
 function chunkFor(ranked, nIes){ const per = (ranked ? Math.max(1,nIes) : Math.min(Math.max(1,nIes),4)) * 5; return Math.max(1, Math.floor(150/per)); }
+// v4.3: mọi chuỗi lấy từ dữ liệu (Excel, nhập tay, IES) phải thoát ký tự trước khi đưa vào innerHTML
+const esc=(v)=>String(v??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const cleanIes = (s)=>String(s||"").replace(/_IESNA2002\.IES$/i,"").replace(/\.ies$/i,"");
 const cell=(v,bad)=>`<td class="num${bad?" bad":""}">${v}</td>`;
 // góc nghiêng app tự chọn (ô trống → thử 0/5/10/15/20°): ghi kèm sau tên đèn
 // góc xoay app tự nhận theo file IES (ô Góc xoay trống) hoặc cảnh báo hướng IES
-const rotTag=(x)=>x&&(x.rotAuto||x.rotWarn)?` <span class="tilt warn" title="⚠ ${x.rotWarn||""}">· xoay ${x.rot??0}°${x.rotAuto?" (tự nhận hướng IES)":""} ⚠</span>`:"";
-const tiltTag=(x)=>rotTag(x)+(x&&x.tiltAuto&&x.tilt!=null?` <span class="tilt${x.tiltWarn?" warn":""}" title="${x.tiltWarn?"⚠ "+x.tiltWarn:"Ô góc nghiêng để trống — app thử 0/5/10/15/20°, chọn góc nhỏ nhất Đạt"}">· ${x.tilt}° (tự chọn)${x.tiltWarn?" ⚠":""}</span>`:"");
-const autoMark=(txt,on,tip)=>on?`${txt}<span class="auto" title="${tip}">•</span>`:(txt||"");
+const rotTag=(x)=>x&&(x.rotAuto||x.rotWarn)?` <span class="tilt warn" title="⚠ ${esc(x.rotWarn||"")}">· xoay ${x.rot??0}°${x.rotAuto?" (tự nhận hướng IES)":""} ⚠</span>`:"";
+const tiltTag=(x)=>rotTag(x)+(x&&x.tiltAuto&&x.tilt!=null?` <span class="tilt${x.tiltWarn?" warn":""}" title="${x.tiltWarn?"⚠ "+esc(x.tiltWarn):"Ô góc nghiêng để trống — app thử 0/5/10/15/20°, chọn góc nhỏ nhất Đạt"}">· ${x.tilt}° (tự chọn)${x.tiltWarn?" ⚠":""}</span>`:"");
+const autoMark=(txt,on,tip)=>on?`${esc(txt)}<span class="auto" title="${esc(tip)}">•</span>`:esc(txt||"");
 
 // Gắn khoá cột (data-k) + nhãn (data-l) cho từng ô — điện thoại dùng để hiện mỗi dòng thành một thẻ
 const COLK=["stt","tuyen","cap","den","hang","cs","ltb","uo","ul","ti","sr","diem","hang2","kq"];
@@ -635,16 +682,16 @@ function drawRows(){
   if(isRanked()){ drawRowsRanked(tb); cardify(tb); return; }
   for(const i of visibleIndices()){
     const r=results[i];
-    let kq = r.status!=="ok" ? `<span class="pill na">${r.status}</span>`
+    let kq = r.status!=="ok" ? `<span class="pill na">${esc(r.status)}</span>`
       : `<span class="pill ${r.pass?"ok":"fail"}">${r.pass?"ĐẠT":"KHÔNG ĐẠT"}</span>`;
     const clsTip = r.classSource==="loại tuyến" ? "Cấp đường quy đổi từ cột 'Loại tuyến'" : "Cấp đường app tự xác định từ hình học";
     const tr=document.createElement("tr");
-    tr.innerHTML=`<td class="t num">${r.stt??""}</td><td class="t">${r.tuyen??""}</td>`+
+    tr.innerHTML=`<td class="t num">${esc(r.stt)}</td><td class="t">${esc(r.tuyen)}</td>`+
       `<td class="num">${autoMark(r.roadClass||"",r.autoClass,clsTip)}</td>`+
-      `<td class="t">${r.model||(r.status==="ok"?cleanIes(r.iesName):"")}${tiltTag(r)}</td><td class="t">${r.manufac||""}</td><td class="num">${r.power??""}</td>`+
+      `<td class="t">${r.model?esc(r.model):(r.status==="ok"?esc(cleanIes(r.iesName)):"")}${tiltTag(r)}</td><td class="t">${esc(r.manufac)}</td><td class="num">${esc(r.power)}</td>`+
       (r.status==="ok"?
         cell(fmt(r.Ltb))+cell(fmt(r.Uo))+cell(fmt(r.Ul))+cell(fmt(r.TI,0))+cell(fmt(r.SR))+`<td></td><td></td>`:
-        `<td colspan="7" class="t" style="color:var(--muted)">${r.reason||""}</td>`)+
+        `<td colspan="7" class="t" style="color:var(--muted)">${esc(r.reason)}</td>`)+
       `<td class="t">${kq}</td>`;
     tb.appendChild(tr);
   }
@@ -657,10 +704,10 @@ function drawRowsRanked(tb){
     const clsTip = r.classSource==="loại tuyến" ? "Cấp đường quy đổi từ cột 'Loại tuyến'" : "Cấp đường app tự xác định từ hình học";
     if(r.status!=="ok"){
       const tr=document.createElement("tr"); tr.className="route-head";
-      tr.innerHTML=`<td class="t num">${r.stt??""}</td><td class="t">${r.tuyen??""}</td>`+
+      tr.innerHTML=`<td class="t num">${esc(r.stt)}</td><td class="t">${esc(r.tuyen)}</td>`+
         `<td class="num">${autoMark(r.roadClass||"",r.autoClass,clsTip)}</td>`+
-        `<td class="t" colspan="10" style="color:var(--muted)">${r.status}: ${r.reason||""}</td>`+
-        `<td class="t"><span class="pill na">${r.status}</span></td>`;
+        `<td class="t" colspan="10" style="color:var(--muted)">${esc(r.status)}: ${esc(r.reason)}</td>`+
+        `<td class="t"><span class="pill na">${esc(r.status)}</span></td>`;
       tb.appendChild(tr); continue;
     }
     // v4.1: hiện CẢ bộ đèn Đạt lẫn Không đạt (Đạt theo hạng trước, rồi Không đạt); chỉ bỏ dòng không tính được (thiếu IES)
@@ -668,7 +715,7 @@ function drawRowsRanked(tb){
     const q=r.req||{}, r2=(x)=>Math.round(x*100)/100;
     if(opts.length===0){
       const tr=document.createElement("tr"); tr.className="route-head";
-      tr.innerHTML=`<td class="t num">${r.stt??""}</td><td class="t">${r.tuyen??""}</td>`+
+      tr.innerHTML=`<td class="t num">${esc(r.stt)}</td><td class="t">${esc(r.tuyen)}</td>`+
         `<td class="num">${autoMark(r.roadClass||"",r.autoClass,clsTip)}</td>`+
         `<td class="t" colspan="10" style="color:var(--muted)">không tính được bộ đèn nào</td>`+
         `<td class="t"><span class="pill fail">KHÔNG ĐẠT</span></td>`;
@@ -679,14 +726,14 @@ function drawRowsRanked(tb){
       if(o.chosen) tr.className="chosen"; else if(!o.pass) tr.className="failrow";
       // cột định danh tuyến chỉ in ở dòng đầu
       const head = k===0;
-      const stt = head ? (r.stt??"") : "";
-      const tuyen = head ? (r.tuyen??"") : "";
+      const stt = head ? esc(r.stt) : "";
+      const tuyen = head ? esc(r.tuyen) : "";
       const cls = head ? autoMark(r.roadClass||"",r.autoClass,clsTip) : "";
       const rankCell = o.pass ? (o.chosen?`<b>${o.rank} ◀</b>`:o.rank) : "—";
       const kq = `<span class="pill ${o.pass?"ok":"fail"}">${o.pass?"ĐẠT":"KHÔNG ĐẠT"}</span>`;
       const bad = (v,ok)=>!ok;
       tr.innerHTML=`<td class="t num">${stt}</td><td class="t">${tuyen}</td><td class="num">${cls}</td>`+
-        `<td class="t">${o.lampModel||o.model||cleanIes(o.iesName)}${tiltTag(o)}</td><td class="t">${o.ncc||o.manufac||""}</td><td class="num">${o.power??""}</td>`+
+        `<td class="t">${(o.lampModel||o.model)?esc(o.lampModel||o.model):esc(cleanIes(o.iesName))}${tiltTag(o)}</td><td class="t">${esc(o.ncc||o.manufac)}</td><td class="num">${esc(o.power)}</td>`+
         // chỉ tiêu nào rớt thì tô đỏ (so trên số làm tròn như khi xét Đạt)
         cell(fmt(o.Ltb),q.Ltb!=null&&r2(o.Ltb)<q.Ltb)+cell(fmt(o.Uo),q.Uo!=null&&r2(o.Uo)<q.Uo)+cell(fmt(o.Ul),q.Ul!=null&&r2(o.Ul)<q.Ul)+
         cell(fmt(o.TI,0),q.TI!=null&&Math.round(o.TI)>q.TI)+cell(fmt(o.SR),q.SR!=null&&o.SR!=null&&r2(o.SR)<q.SR)+
@@ -731,7 +778,7 @@ async function saveRanked(){
       "Kết quả","Điểm Ltb","Điểm Uo","Điểm Ul","Điểm TI","Điểm SR","Tổng điểm lần 1","Tổng điểm lần 2","Xếp hạng","Chọn",
       "Đèn tối ưu (hạng 1)","Công suất chọn (W)","Hãng chọn",
     ];
-    const srcLbl=(cs)=>cs==="loại tuyến"?"quy đổi từ loại tuyến":cs==="hình học"?"tự xác định (hình học)":"nhập trực tiếp";
+    const srcLbl=(cs)=>cs==="loại tuyến"?"quy đổi từ loại tuyến":cs==="hình học"?"CẤP ĐƯỜNG TẠM ĐOÁN – chưa xác nhận (theo hình học)":"nhập trực tiếp";
     const aoa=[HEAD];
     for(const r of results){
       const g=r.input||{}; const req=r.req||{};
@@ -802,7 +849,7 @@ $("btnSave").onclick = async () => {
     const srcHead=[];
     for(let c=ref.s.c;c<=ref.e.c;c++){ const cell=ws[XLSX.utils.encode_cell({r:ref.s.r,c})]; srcHead.push(cell&&cell.v!=null?String(cell.v).trim():""); }
     const addHead=["Cấp đường","Nguồn cấp đường","Bộ đèn chọn","Công suất (W)","Ltb (cd/m²)","Uo","Ul","TI (%)","SR","En (lx)","Kết quả","Ghi chú"];
-    const srcLbl=(cs)=>cs==="loại tuyến"?"quy đổi từ loại tuyến":cs==="hình học"?"tự xác định (hình học)":"nhập trực tiếp";
+    const srcLbl=(cs)=>cs==="loại tuyến"?"quy đổi từ loại tuyến":cs==="hình học"?"CẤP ĐƯỜNG TẠM ĐOÁN – chưa xác nhận (theo hình học)":"nhập trực tiếp";
     const aoa=[[...srcHead,...addHead]];
     results.forEach((r,i)=>{
       const src=srcHead.map(h=>{ const v=resRows[i][h]; return v==null?"":v; });
@@ -963,7 +1010,7 @@ $("mRaw").onclick = () => {
       const base = f.name.replace(/\.(xlsx|xlsm|xls)$/i, ""), name = outName("DuLieu", base, "xlsx");
       await saveXlsxBuffer(buf, name);
       // nạp luôn file vừa tạo để chạy ngay
-      setMode("road"); xlsxBuf = buf; rows = null; loadWb(name);
+      setMode("road"); rows = null; openXlsxBuffer(buf, name);
       if (!rows) return;                                   // nạp lỗi: giữ thông báo lỗi của loadWb
       const I = out.info;
       setStatus(`Đã chuyển ${I.routes} tuyến${I.dropped.length ? ` (bỏ ${I.dropped.length} tuyến ghi chú "bỏ ra")` : ""} (${I.rawRows} dòng thô, sheet "${I.sheet}", tiêu đề dòng ${I.headerRow}) → ${name} — đã tải về và nạp sẵn: ${iesIndex.length ? "bấm ▶ Chạy" : "chọn thư mục IES rồi ▶ Chạy"}. Chép ${I.mapped.length} cột thông số; bỏ qua ${I.ignored.length} cột kết quả/bộ đèn.${I.incomplete ? ` ⚠ ${I.incomplete} tuyến thiếu thông số bắt buộc (ô tô vàng trong file).` : ""}`, I.incomplete > 0);

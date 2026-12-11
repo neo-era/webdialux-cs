@@ -24,13 +24,13 @@ const GROUPS = [
     [COLS.luuluong, "nhiều / ít (tham khảo).", 10],
   ] },
   { key: "geo", label: "HÌNH HỌC — BẮT BUỘC", argb: "FF1F4E79", cols: [
-    [COLS.H, "Chiều cao treo đèn H (m). Bắt buộc.", 10],
-    [COLS.vuon, "Chiều dài cần đèn (m).", 10],
+    [COLS.H, "Độ cao lắp đặt H (m) = khoảng cách thẳng đứng từ mặt đường đến TÂM QUANG bộ đèn (không phải chiều cao cột). Bắt buộc.", 10],
+    [COLS.vuon, "Độ vươn (m) = hình chiếu NGANG từ tim trụ đến tâm quang bộ đèn (không phải chiều dài cần khi cần cong/nghiêng).", 10],
     [COLS.tilt, "Góc nghiêng bộ đèn so với phương ngang (độ).", 10],
     [COLS.width, "Bề rộng lòng đường W (m) = tổng các làn xe, không gồm dải phân cách. Bắt buộc.", 11],
     [COLS.lanes, "Tổng số làn xe (cả hai chiều).", 7],
     [COLS.spacing, "Khoảng cách trụ trung bình S (m). Bắt buộc.", 11],
-    [COLS.setback, "Từ tim trụ đến mép lòng đường (m) — trụ đứng trên vỉa hè. Điểm sáng vươn vào = vươn − khoảng cách này.", 12],
+    [COLS.setback, "Từ tim trụ đến mép bó vỉa lòng đường (m) — trụ đứng trên vỉa hè. Điểm sáng vươn vào = vươn − khoảng cách này.", 12],
     [COLS.sidewalk, "Bề rộng vỉa hè mỗi bên (m). Giới hạn dải tính SR = min(5 m, W/2, vỉa hè); vẽ vỉa hè trong phối cảnh 3D. Để trống: SR theo min(5 m, W/2).", 10],
     [COLS.arrangement, "1 bên / đối xứng / so le / giữa (trụ trên dải phân cách, cần đôi — ghi thêm Độ rộng dải phân cách).", 12],
     [COLS.dpc, "có / không — dùng phân cấp (B1/C1 khi có) và vẽ dải phân cách trong 3D.", 10],
@@ -53,8 +53,8 @@ const GROUPS = [
 ];
 export const TEMPLATE_HEAD = GROUPS.flatMap((g) => g.cols.map((c) => c[0]));
 
-const NUM1 = new Set([COLS.tilt, COLS.rot, COLS.mf, COLS.H, COLS.vuon, COLS.width, COLS.spacing, COLS.setback, COLS.sidewalk, COLS.medianW, "Chiều dài tuyến (m)"]);
-const NUM0 = new Set([COLS.perPole, COLS.lanes, COLS.power, "CCT (K)", "CRI", "SL đèn Sở duyệt (bộ)", "SL đèn trình Sở (bộ)", "STT"]);
+export const NUM1 = new Set([COLS.tilt, COLS.rot, COLS.mf, COLS.H, COLS.vuon, COLS.width, COLS.spacing, COLS.setback, COLS.sidewalk, COLS.medianW, "Chiều dài tuyến (m)"]);
+export const NUM0 = new Set([COLS.perPole, COLS.lanes, COLS.power, "CCT (K)", "CRI", "SL đèn Sở duyệt (bộ)", "SL đèn trình Sở (bộ)", "STT"]);
 
 const CLASS_DESC = {
   A: "Đường cao tốc đô thị",

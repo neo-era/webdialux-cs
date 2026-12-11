@@ -755,7 +755,7 @@ export function renderRoadPage(doc, { input, result, ph, meta, makeIntensity }) 
   const mark = (title) => sections.push({ title, page: page() });
   mark("Phối cảnh & mặt bằng");
 
-  const clsNote = d.classSource === "loại tuyến" ? " (theo loại tuyến)" : d.classSource === "hình học" ? " (tự xác định)" : "";
+  const clsNote = d.classSource === "loại tuyến" ? " (theo loại tuyến)" : d.classSource === "hình học" ? " — CẤP ĐƯỜNG TẠM ĐOÁN, chưa xác nhận" : "";
   const clsLbl = d.roadClass + clsNote;
   doc.setFontSize(15); doc.setTextColor(25, 30, 40);
   doc.text(d.tuyen || "Tuyến chiếu sáng", M, y); y += 6;
@@ -763,8 +763,10 @@ export function renderRoadPage(doc, { input, result, ph, meta, makeIntensity }) 
   doc.text("BÁO CÁO TÍNH TOÁN CHIẾU SÁNG ĐƯỜNG — Tiêu chuẩn QCVN 07-7:2023 (phương pháp CIE 140)", M, y); y += 7;
   doc.setFontSize(11);
   doc.setTextColor(...(d.pass ? [31, 138, 76] : [192, 57, 43]));
-  doc.text(`Cấp đường: ${clsLbl}        Kết luận: ${d.pass ? "ĐẠT" : "KHÔNG ĐẠT"}`, M, y);
-  doc.setTextColor(30, 30, 40); y += 8;
+  const verdict = `Cấp đường: ${clsLbl}        Kết luận: ${d.pass ? "ĐẠT" : "KHÔNG ĐẠT"}`;
+  if (doc.getTextWidth(verdict) <= W - 2 * M) { doc.text(verdict, M, y); y += 8; }
+  else { doc.text(`Kết luận: ${d.pass ? "ĐẠT" : "KHÔNG ĐẠT"}`, M, y); y += 5.5; doc.setTextColor(183, 121, 31); doc.text(`Cấp đường: ${clsLbl}`, M, y); y += 8; }
+  doc.setTextColor(30, 30, 40);
 
   // Mô phỏng 3D ban đêm (phối cảnh)
   doc.setFontSize(10.5); doc.text("Mô phỏng chiếu sáng ban đêm (phối cảnh 3D)", M, y); y += 3;

@@ -43,7 +43,7 @@ const BORDER = { top: thin, left: thin, bottom: thin, right: thin };
 const r2 = (x) => (x == null || !isFinite(x)) ? null : Math.round(x * 100) / 100;
 const r1 = (x) => (x == null || !isFinite(x)) ? null : Math.round(x * 10) / 10;
 const r0 = (x) => (x == null || !isFinite(x)) ? null : Math.round(x);
-const srcLbl = (cs) => cs === "loại tuyến" ? "quy đổi từ loại tuyến" : cs === "hình học" ? "tự xác định (hình học)" : "nhập trực tiếp";
+const srcLbl = (cs) => cs === "loại tuyến" ? "quy đổi từ loại tuyến" : cs === "hình học" ? "CẤP ĐƯỜNG TẠM ĐOÁN – chưa xác nhận (theo hình học)" : "nhập trực tiếp";
 const arrLbl = (a) => arrangementLabel(a);
 // số bộ đèn mỗi vị trí trong 1 nhịp: 2 hàng (đối xứng/so le) hoặc cần đôi (giữa), nhân số bộ đèn/trụ
 const nSideOf = (a, perPole = 1) => (arrangementKind(a) === "single" ? 1 : 2) * Math.max(1, Math.round(perPole || 1));
