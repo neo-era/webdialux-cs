@@ -153,8 +153,17 @@ export function openRouteForm(api, { focus } = {}) {
 
   // ---------- bàn phím ảo: co khung theo visualViewport để thanh nút không che ô đang gõ ----------
   const vv = window.visualViewport;
-  const fit = () => { if (vv) dlg.style.setProperty("--rf-h", Math.round(vv.height) + "px"); };
-  vv?.addEventListener("resize", fit); fit();
+  // iOS Safari: khi bàn phím bật, trang bị cuộn (visualViewport.offsetTop > 0) → khung fixed bị lệch, đầu khung trôi khỏi màn,
+  // thanh nút nằm giữa màn (lỗi thấy trên iPhone 12-12-2026). Ghim khung đúng vào vùng nhìn thấy: top = offsetTop, cao = height.
+  const fit = () => {
+    if (!vv) return;
+    const h = Math.round(vv.height), t = Math.max(0, Math.round(vv.offsetTop));
+    ov.style.top = t + "px"; ov.style.bottom = "auto"; ov.style.height = h + "px";
+    dlg.style.setProperty("--rf-h", h + "px");
+    const a = document.activeElement;
+    if (a && dlg.contains(a) && /INPUT|SELECT/.test(a.tagName)) requestAnimationFrame(() => a.scrollIntoView({ block: "center" }));
+  };
+  vv?.addEventListener("resize", fit); vv?.addEventListener("scroll", fit); fit();
   const onKey = (e) => {
     if (e.key === "Escape") { e.preventDefault(); if (menuOpen) { menuOpen = false; menu.hidden = true; moreBtn.focus(); } else close(); }
     else if (e.key === "Tab") {   // giữ focus trong khung
@@ -172,7 +181,7 @@ export function openRouteForm(api, { focus } = {}) {
   window.addEventListener("storage", onStorage);
 
   function close() {
-    document.removeEventListener("keydown", onKey); window.removeEventListener("storage", onStorage); land.removeEventListener("change", onLand); vv?.removeEventListener("resize", fit);
+    document.removeEventListener("keydown", onKey); window.removeEventListener("storage", onStorage); land.removeEventListener("change", onLand); vv?.removeEventListener("resize", fit); vv?.removeEventListener("scroll", fit);
     persist(); ov.remove(); document.body.style.overflow = ""; prevFocus?.focus?.();
   }
   let toastEl = null, toastT = 0;
@@ -246,7 +255,7 @@ export function openRouteForm(api, { focus } = {}) {
     let input;
     if (f.type === "select") {
       input = h("select", { id, "data-key": f.key, "aria-describedby": desc });
-      for (const o of f.options) input.append(h("option", { value: o, text: o || (f.key === "roadClass" ? "(theo loại tuyến / tự đoán)" : f.key === "loaituyen" ? "(không chọn)" : "—"), selected: (r[f.key] || "") === o || null }));
+      for (const o of f.options) input.append(h("option", { value: o, text: o || (f.key === "roadClass" ? "(tự động)" : f.key === "loaituyen" ? "(không chọn)" : "—"), selected: (r[f.key] || "") === o || null }));
       if (r[f.key] && !f.options.includes(r[f.key])) input.append(h("option", { value: r[f.key], text: r[f.key], selected: true }));
     } else {
       const isNum = f.type === "num" || f.type === "int";

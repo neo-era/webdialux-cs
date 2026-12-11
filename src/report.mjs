@@ -892,8 +892,10 @@ export function renderRoadPage(doc, { input, result, ph, meta, makeIntensity }) 
   doc.text("Hệ số bảo trì MF = " + vn(I.MF, 2) + " dùng cho tính toán.", M, y);
   if (d.rei) {
     y += 3.8;
-    doc.text(fitText(doc, `Tham khảo REI (EN 13201-2:2015, mép xấu hơn, dải ${vn(d.rei.width, 2)} m) = ${vn(d.rei.value, 2)}` +
-      ` — để đối chiếu phần mềm theo EN 13201; kết luận theo SR của QCVN 07-7.`, 182), M, y);
+    // v4.4: xuống dòng thay vì cắt cụt "…" (báo cáo Lê Hồng Phong 12-12-2026)
+    const reiLines = doc.splitTextToSize(`Tham khảo REI (EN 13201-2:2015, mép xấu hơn, dải ${vn(d.rei.width, 2)} m) = ${vn(d.rei.value, 2)}` +
+      ` — để đối chiếu phần mềm theo EN 13201; kết luận theo SR của QCVN 07-7.`, 182);
+    reiLines.forEach((ln, i) => { if (i) y += 3.4; doc.text(ln, M, y); });
   }
   doc.setTextColor(30, 30, 40); y += 5;
 
