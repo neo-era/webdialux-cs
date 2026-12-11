@@ -28,6 +28,7 @@ const CSS = `
 .rf-body{flex:1;min-height:0;overflow:auto;padding:12px 14px 16px;overscroll-behavior:contain}
 .rf-sum{width:100%;margin-bottom:10px;font-size:13px}
 .rf-sum td,.rf-sum th{padding:6px 8px;text-align:left}
+.rf-sumw{max-height:212px;overflow:auto}
 .rf-sum tr.on td{background:var(--surface-2);font-weight:600}
 .rf-sum tbody tr{cursor:pointer}
 .rf-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:thin}
@@ -192,8 +193,8 @@ export function openRouteForm(api, { focus } = {}) {
   function dup() { const c = { ...routes[cur], tuyen: (routes[cur].tuyen || "Tuyến") + " (bản sao)" }; routes.splice(cur + 1, 0, c); cur++; persist(); render(true); }
   function del() {
     const gone = routes[cur], at = cur;
-    routes.splice(cur, 1); if (!routes.length) routes = [emptyRoute()]; cur = Math.min(cur, routes.length - 1); persist(); render();
-    toast(`Đã xoá "${gone.tuyen || "tuyến"}"`, { label: "Hoàn tác", fn: () => { routes.splice(at, 0, gone); cur = at; persist(); render(); } });
+    routes.splice(cur, 1); const autoBlank = !routes.length; if (autoBlank) routes = [emptyRoute()]; cur = Math.min(cur, routes.length - 1); persist(); render();
+    toast(`Đã xoá "${gone.tuyen || "tuyến"}"`, { label: "Hoàn tác", fn: () => { if (autoBlank && routes.length === 1) routes = [gone]; else routes.splice(at, 0, gone); cur = Math.min(at, routes.length - 1); persist(); render(); } });
   }
   function clearAll() {
     if (!confirm("Xoá toàn bộ các tuyến đã nhập tay trên máy này?")) return;
@@ -204,6 +205,7 @@ export function openRouteForm(api, { focus } = {}) {
     if (busy()) return;
     const rows = api.getFileRows?.(); if (!rows?.length) return;
     const add = rows.map(rowToRoute).filter((r) => String(r.tuyen || "").trim() || r.H || r.width);
+    if (!add.length) { toast("Không có tuyến nào đọc được từ file (kiểm tra tên cột theo file mẫu DU LIEU TUYEN)."); return; }
     const blankOnly = routes.length === 1 && !Object.entries(routes[0]).some(([k, v]) => v && !["arrangement", "dpc"].includes(k));
     routes = blankOnly ? add : routes.concat(add); cur = blankOnly ? 0 : routes.length - add.length; persist(); render();
     toast(`Đã lấy ${add.length} tuyến từ file đang mở (chỉ các cột của file mẫu).`);
@@ -306,7 +308,7 @@ export function openRouteForm(api, { focus } = {}) {
     if (window.matchMedia("(min-width:1024px)").matches && routes.length > 1) {
       const tb = h("tbody");
       routes.forEach((x, i) => tb.append(h("tr", { class: i === cur ? "on" : null, onclick: () => { cur = i; render(); } }, ...Array.from({ length: 6 }, () => h("td")))));
-      body.append(h("div", { class: "tablewrap", style: "margin-bottom:10px" }, h("table", { class: "rf-sum" }, h("thead", {}, h("tr", {}, ...["Tuyến", "W", "S", "H", "Cấp", "Trạng thái"].map((t) => h("th", { text: t })))), tb)));
+      body.append(h("div", { class: "tablewrap rf-sumw", style: "margin-bottom:10px" }, h("table", { class: "rf-sum" }, h("thead", {}, h("tr", {}, ...["Tuyến", "W", "S", "H", "Cấp", "Trạng thái"].map((t) => h("th", { text: t })))), tb)));
     }
     const chips = h("div", { class: "rf-chips", role: "tablist", "aria-label": "Các tuyến đã nhập" });
     routes.forEach((x, i) => chips.append(h("button", { class: "rf-chip" + (i === cur ? " on" : ""), role: "tab", "aria-selected": String(i === cur), "data-i": i, onclick: () => { cur = i; render(); } })));
@@ -327,6 +329,7 @@ export function openRouteForm(api, { focus } = {}) {
     drawPreview(); refreshChrome();
     if (focusName) body.querySelector('[data-key="tuyen"]')?.focus();
     const chipOn = chips.querySelector(".on"); chipOn?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    body.querySelector(".rf-sum tr.on")?.scrollIntoView?.({ block: "nearest" });
   }
 
   function drawPreview() {
@@ -361,7 +364,7 @@ export function openRouteForm(api, { focus } = {}) {
     const L0 = sw - p.setback, R0 = sw + p.W + med + p.setback;
     if (p.kind === "center") { pole(sw + half + med / 2, -1); svg.lastChild; pole(sw + half + med / 2, 1); }
     else { pole(L0, 1); if (p.kind === "opposite" || p.kind === "staggered") pole(R0, -1); }
-    svg.append(lbl(X(sw + half / 2), y0 + 26, `${fmt(med ? p.W / 2 : p.W)} m`));
+    svg.append(lbl(X(sw + half / 2), y0 + 26, med ? `W ${fmt(p.W)} = 2 × ${fmt(p.W / 2)} m` : `W ${fmt(p.W)} m`));
     if (sw) svg.append(lbl(X(sw / 2), y0 + 26, `hè ${fmt(sw)}`));
     svg.append(lbl(X(p.kind === "center" ? sw + half + med / 2 : L0) + 6, top + Hpx / 2, `H ${p.H ? fmt(p.H) : "?"} m`, "start"));
     if (p.kind === "staggered") svg.append(lbl(X(R0) - 4, top - 6, "so le", "end"));

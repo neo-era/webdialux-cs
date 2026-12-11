@@ -246,3 +246,9 @@ test("nhãn CẤP ĐƯỜNG TẠM ĐOÁN có trong file kết quả Excel và PD
   const t = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => i.str).join(" ");
   assert.match(t, /TẠM ĐOÁN/);
 });
+
+test("QA: '1.234' cảnh báo nhầm phân cách nghìn; rowToRoute hiện số dấu phẩy", () => {
+  assert.match(validateRoute({ ...R1, chieudai: "1.200" }).warnings.join("|"), /phân cách nghìn/);
+  assert.equal(rowToRoute({ [COLS.H]: 10.25 }).H, "10,25");
+  assert.equal(parseNum(rowToRoute({ [COLS.H]: 10.25 }).H), 10.25);
+});

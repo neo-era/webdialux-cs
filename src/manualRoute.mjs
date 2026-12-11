@@ -94,6 +94,7 @@ export function validateRoute(route) {
     if (!s) { if (f.req) errors[f.key] = "Bắt buộc nhập"; continue; }
     if (f.type !== "num" && f.type !== "int") continue;
     const n = parseNum(s);
+    if (/^\d{1,3}\.\d{3}$/.test(s)) warnings.push(`${f.label} "${s}" được đọc là ${fmt(n)} — nếu dấu chấm là phân cách nghìn, hãy gõ ${s.replace(".", "")}`);
     if (Number.isNaN(n)) { errors[f.key] = "Không phải số (vd 7,5)"; continue; }
     if (f.type === "int" && !Number.isInteger(n)) { errors[f.key] = "Phải là số nguyên"; continue; }
     if (f.req && !(n > 0)) { errors[f.key] = "Phải lớn hơn 0"; continue; }
@@ -160,7 +161,7 @@ export function rowToRoute(row) {
   for (const f of FIELDS) {
     const v = row?.[f.col];
     if (v == null || String(v).trim() === "") continue;
-    r[f.key] = typeof v === "number" ? String(Math.round(v * 1e6) / 1e6) : String(v).trim();
+    r[f.key] = typeof v === "number" ? String(Math.round(v * 1e6) / 1e6).replace(".", ",") : String(v).trim();
   }
   return r;
 }

@@ -548,8 +548,11 @@ function finishIes(){
 function maybeEnableRun(){ $("btnRun").disabled = !(rows && iesIndex.length); }
 
 // ---- v4.3: Nhập tuyến trên app ----
+let manualOpening = false;
 async function openManual(){
   if ($("btnRun").classList.contains("busy")) return;
+  if (manualOpening || document.querySelector(".rf-ov")) return;   // chạm đúp: chỉ 1 khung
+  manualOpening = true;
   $("menu").hidden = true;
   if (areaMode || bridgeMode) setMode("road");
   try{
@@ -571,6 +574,7 @@ async function openManual(){
       q0: () => parseFloat($("q0").value) || 0.08,
     });
   }catch(e){ setStatus("Không mở được khung nhập tuyến: "+e.message, true); }
+  finally{ manualOpening = false; }
 }
 $("btnManual").onclick = () => openManual();
 $("mManual").onclick = () => openManual();
